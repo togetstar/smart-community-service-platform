@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor S as 学生
+    participant FE as 前端
+    participant AS as AccountService
+    participant CIV as CampusIdentityVerifier
+    participant DB as 数据库
+
+    S->>FE: 提交身份输入并确认规则
+    FE->>AS: POST /accounts
+    AS->>AS: 校验输入完整性和确认结果
+    alt 未确认规则或输入无效
+        AS-->>FE: 400，不创建账号
+    else 前置校验通过
+        AS->>CIV: verify(identityInput)
+        Note over CIV: R06待定，不固化统一认证或邮箱方案
+        alt 校内身份校验失败
+            CIV-->>AS: verified=false，failureCode
+            AS-->>FE: 身份校验失败，不创建数据
+        else 校验成功
+            CIV-->>AS: verified=true，identityKey
+            AS->>DB: 按 identityKey 查询身份绑定
+            alt 已有绑定
+                DB-->>AS: existingUserId
+                AS-->>FE: 200，返回既有账号结果
+            else 尚未开通
+                AS->>DB: BEGIN
+                AS->>DB: 写入 UserAccount、CampusIdentityBinding、UserProfile
+                alt 提交成功
+                    AS->>DB: COMMIT
+                    AS-->>FE: 201，新账号
+                else identityKey 唯一冲突
+                    AS->>DB: ROLLBACK
+                    AS->>DB: 回查并发创建的既有账号
+                    AS-->>FE: 200，返回既有账号结果
+                else 其他事务失败
+                    AS->>DB: ROLLBACK
+                    AS-->>FE: 500，未产生部分账号数据
+                end
+            end
+        end
+    end
