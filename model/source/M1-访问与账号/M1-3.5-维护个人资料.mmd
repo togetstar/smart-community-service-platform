@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor S as 学生
+    participant FE as 前端
+    participant Auth as 认证中间件
+    participant PS as ProfileService
+    participant DB as 数据库
+
+    S->>FE: 打开个人资料页面
+    FE->>Auth: GET /me/profile
+    Auth->>Auth: 校验会话并取得 CurrentUser.userId
+    alt 会话失效
+        Auth-->>FE: 401
+    else 会话有效
+        Auth->>PS: getMine(currentUserId)
+        PS->>DB: 按 userId 查询 UserProfile
+        DB-->>PS: 本人资料
+        PS-->>FE: 昵称、头像、个人简介
+        S->>FE: 修改允许字段并提交
+        FE->>Auth: PATCH /me/profile
+        Auth->>PS: updateMine(currentUserId, input)
+        PS->>PS: 白名单字段和格式校验
+        alt 输入无效或包含不可写字段
+            PS-->>FE: 400，原资料不变
+        else 校验通过
+            PS->>DB: 仅按 currentUserId 更新允许字段
+            DB-->>PS: 更新后资料
+            PS-->>FE: 200，返回本人资料
+        end
+    end
