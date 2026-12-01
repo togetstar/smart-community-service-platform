@@ -1,0 +1,13 @@
+stateDiagram-v2
+    direction LR
+    state "未开通" as Unopened
+    state "校验中" as Verifying
+    state "已开通" as Opened
+
+    [*] --> Unopened
+    Unopened --> Unopened : 未确认规则，拒绝开通
+    Unopened --> Verifying : 已确认规则并提交身份输入
+    Verifying --> Unopened : 身份校验失败或输入无效
+    Verifying --> Opened : 校验通过并完成事务
+    Verifying --> Opened : 已存在相同身份绑定，返回既有账号
+    Opened --> Opened : 相同身份再次提交，返回既有账号
