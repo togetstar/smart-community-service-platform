@@ -1,0 +1,16 @@
+stateDiagram-v2
+    direction LR
+    state "未建立联系" as None
+    state "可私信 ACTIVE" as Active
+    state "已终止 TERMINATED" as Terminated
+
+    [*] --> None
+    None --> Active : 联系申请获接收方同意
+    Active --> Terminated : 任一方终止联系
+    Terminated --> Active : 新申请再次获同意
+    Active --> Active : 双方发送或查看消息
+    Terminated --> Terminated : 只查看历史消息，禁止新消息
+    note right of Terminated
+        重新建立时是否复用原关系记录
+        和 Conversation 仍待确认
+    end note
