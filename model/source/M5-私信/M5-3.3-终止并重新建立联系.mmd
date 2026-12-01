@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    actor A as 联系人A
+    actor B as 联系人B
+    participant FE as 前端
+    participant Auth as 认证中间件
+    participant CS as ContactService
+    participant PM as PrivateMessageService
+    participant DB as 数据库
+
+    A->>FE: 终止与B的联系
+    FE->>Auth: POST /contacts/{id}/terminate
+    Auth->>CS: terminate(A, contactId)
+    CS->>DB: 锁定 ContactRelationship并校验A是参与者
+    alt 非参与者或关系不存在
+        CS-->>FE: 404
+    else 关系为ACTIVE
+        CS->>DB: 更新为TERMINATED，记录terminatedBy和时间
+        CS-->>FE: 200，联系已终止
+    else 已经TERMINATED
+        CS-->>FE: 幂等结果或409（待确认）
+    end
+
+    A->>FE: 尝试发送新消息
+    FE->>PM: send(A, conversationId, body)
+    PM->>DB: 检查联系状态
+    PM-->>FE: 409，拒绝新增消息
+    B->>FE: 查看历史消息
+    FE->>PM: listMessages(B, conversationId)
+    PM->>DB: 校验B仍是历史会话参与者
+    PM-->>FE: 200，返回历史消息
+
+    A->>FE: 再次向B发起联系申请
+    FE->>CS: requestContact(A, B)
+    CS->>DB: 创建新的PENDING申请
+    B->>FE: 同意新申请
+    FE->>CS: decideRequest(B, requestId, ACCEPT)
+    CS->>DB: 同事务更新申请并恢复ACTIVE
+    Note over CS,DB: 是否复用原ContactRelationship和Conversation仍待确认
+    CS-->>FE: 200，双方重新允许发送
