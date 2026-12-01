@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor U as 联系人
+    participant FE as 前端
+    participant Auth as 认证中间件
+    participant CQ as ConversationQueryService
+    participant PM as PrivateMessageService
+    participant DB as 数据库
+
+    U->>FE: 打开私信会话
+    FE->>Auth: GET /conversations/{id}/messages
+    Auth->>CQ: getForParticipant(currentUserId, conversationId)
+    CQ->>DB: 按 conversationId和currentUserId联合查询
+    alt 当前用户不是参与者或会话不存在
+        CQ-->>FE: 404，不泄露会话是否存在
+    else 当前用户是参与者
+        CQ->>PM: listMessages(currentUserId, conversationId)
+        PM->>DB: 分页读取历史消息
+        DB-->>PM: 消息列表
+        PM-->>FE: 200，仅返回会话所需字段
+    end
+
+    U->>FE: 输入文本并发送
+    FE->>Auth: POST /conversations/{id}/messages
+    Auth->>PM: send(currentUserId, conversationId, body)
+    PM->>DB: 锁定会话对应联系关系并校验参与者
+    alt 非参与者或会话不存在
+        PM-->>FE: 404
+    else 联系未建立或已终止
+        PM-->>FE: 409，禁止新增消息
+    else 关系为ACTIVE且正文有效
+        PM->>DB: 写入 PrivateMessage
+        DB-->>PM: 新消息
+        PM-->>FE: 201，新消息
+    else 正文无效
+        PM-->>FE: 400，不写入消息
+    end
