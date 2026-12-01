@@ -1,0 +1,46 @@
+sequenceDiagram
+    autonumber
+    actor A as 申请人A
+    actor B as 接收方B
+    participant FE as 前端
+    participant Auth as 认证中间件
+    participant CS as ContactService
+    participant AQ as AccountQueryService（M1）
+    participant NS as NotificationService（M6）
+    participant DB as 数据库
+
+    A->>FE: 向B发起联系申请
+    FE->>Auth: POST /contact-requests
+    Auth->>CS: requestContact(A, B)
+    CS->>AQ: exists(B)
+    AQ-->>CS: 目标存在
+    CS->>CS: 拒绝向本人申请，规范化 pairKey=min(A,B)+max(A,B)
+    CS->>DB: 查询双方 ACTIVE 联系和 PENDING 申请
+    alt 已建立 ACTIVE 联系
+        CS-->>FE: 409，已经建立联系
+    else 已有A→B或B→A待处理申请
+        DB-->>CS: 同一 ContactRequest
+        CS-->>FE: 200，返回已有申请（R05）
+    else 可以创建
+        CS->>DB: 写入 PENDING ContactRequest并提交
+        CS->>NS: notifyContactRequest（提交后）
+        NS-->>CS: 通知结果不回滚申请
+        CS-->>FE: 201，新申请
+    end
+
+    B->>FE: 查看申请并选择同意或拒绝
+    FE->>Auth: POST /contact-requests/{id}/decision
+    Auth->>CS: decideRequest(B, requestId, decision)
+    CS->>DB: 锁定申请并校验B是recipient且状态为PENDING
+    alt 非接收方、申请不存在或已处理
+        CS-->>FE: 404或409，状态不变
+    else B拒绝
+        CS->>DB: 更新为 REJECTED并提交
+        CS->>NS: notifyContactDecision（提交后）
+        CS-->>FE: 200，双方仍不能私信
+    else B同意
+        CS->>DB: 同事务更新ACCEPTED并建立或激活联系和会话
+        CS->>DB: COMMIT
+        CS->>NS: notifyContactDecision（提交后）
+        CS-->>FE: 200，双方确认完成并可私信（R03）
+    end
