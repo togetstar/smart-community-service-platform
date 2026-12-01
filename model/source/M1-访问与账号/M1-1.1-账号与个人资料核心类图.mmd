@@ -1,0 +1,39 @@
+classDiagram
+    direction LR
+
+    class UserAccount {
+        +Long id
+        +Date rulesConfirmedAt
+        +Date openedAt
+    }
+    class CampusIdentityBinding {
+        +Long userId
+        +String identityKey
+        +Date verifiedAt
+    }
+    class UserProfile {
+        +Long userId
+        +String nickname
+        +String avatarUrl
+        +String bio
+        +Date updatedAt
+    }
+    class AuthSession {
+        +String id
+        +Long userId
+        +SessionStatus status
+        +Date createdAt
+        +Date expiresAt
+        +Date invalidatedAt
+    }
+    class SessionStatus {
+        <<enumeration>>
+        ACTIVE
+        LOGGED_OUT
+        EXPIRED
+    }
+
+    UserAccount "1" -- "1" CampusIdentityBinding : 绑定校内身份
+    UserAccount "1" -- "1" UserProfile : 拥有资料
+    UserAccount "1" -- "*" AuthSession : 建立会话
+    AuthSession ..> SessionStatus : 会话状态
