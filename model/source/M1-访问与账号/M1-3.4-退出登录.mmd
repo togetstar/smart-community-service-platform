@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor S as 学生
+    participant FE as 前端
+    participant Auth as 认证中间件
+    participant AU as AuthService
+    participant DB as 数据库
+    participant API as 受保护业务接口
+
+    S->>FE: 选择退出登录
+    FE->>Auth: POST /auth/logout，携带当前会话
+    Auth->>AU: logout(sessionId)
+    AU->>DB: 查询并锁定当前 AuthSession
+    alt 会话为 ACTIVE
+        AU->>DB: 更新为 LOGGED_OUT 并记录失效时间
+        AU-->>FE: 204
+    else 会话已退出或过期
+        AU-->>FE: 204，保持当前终态
+    end
+    FE->>FE: 清除本地会话和个人页面状态
+    FE->>API: 再次携带旧会话访问
+    API->>Auth: 校验会话
+    Auth-->>API: 401
+    API-->>FE: 拒绝访问并提示登录
