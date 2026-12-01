@@ -1,0 +1,68 @@
+classDiagram
+    direction LR
+
+    class ContactService {
+        +requestContact(currentUserId, recipientId)
+        +decideRequest(currentUserId, requestId, decision)
+        +terminate(currentUserId, contactId)
+    }
+    class ContactQueryService {
+        +listIncoming(currentUserId)
+        +listMine(currentUserId)
+        +getRelationship(currentUserId, contactId)
+    }
+    class PrivateMessageService {
+        +send(currentUserId, conversationId, body)
+        +listMessages(currentUserId, conversationId)
+    }
+    class ConversationQueryService {
+        +listMine(currentUserId)
+        +getForParticipant(currentUserId, conversationId)
+    }
+    class AuthContext {
+        <<M1 interface>>
+        +requireUser(session)
+    }
+    class AccountQueryService {
+        <<M1 interface>>
+        +exists(userId)
+    }
+    class PublicAuthorView {
+        <<M1 interface>>
+        +project(userId)
+    }
+    class NotificationService {
+        <<M6 interface>>
+        +notifyContactRequest(event)
+        +notifyContactDecision(event)
+    }
+    class ContactRequest {
+        <<entity>>
+        +Long id
+    }
+    class ContactRelationship {
+        <<entity>>
+        +Long id
+    }
+    class Conversation {
+        <<entity>>
+        +Long id
+    }
+    class PrivateMessage {
+        <<entity>>
+        +Long id
+    }
+
+    ContactService ..> AuthContext : 取得当前用户
+    ContactService ..> AccountQueryService : 验证目标账号
+    ContactService ..> ContactRequest : 创建和处理
+    ContactService ..> ContactRelationship : 建立或终止
+    ContactService ..> Conversation : 准备会话
+    ContactService ..> NotificationService : 提交后通知
+    ContactQueryService ..> ContactRequest : 本人过滤查询
+    ContactQueryService ..> ContactRelationship : 本人过滤查询
+    PrivateMessageService ..> ContactRelationship : 校验发送状态
+    PrivateMessageService ..> Conversation : 校验参与者
+    PrivateMessageService ..> PrivateMessage : 写入和读取
+    ConversationQueryService ..> Conversation : 本人过滤查询
+    ConversationQueryService ..> PublicAuthorView : 获取公开资料
