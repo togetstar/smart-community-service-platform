@@ -1,0 +1,70 @@
+classDiagram
+    direction LR
+
+    class PolicyService {
+        +getCommunityPolicy()
+    }
+    class AccountService {
+        +openAccount(identityInput, rulesConfirmed)
+    }
+    class AuthService {
+        +login(credentials)
+        +logout(sessionId)
+        +requireUser(session)
+    }
+    class ProfileService {
+        +getMine(userId)
+        +updateMine(userId, input)
+    }
+    class PublicAuthorView {
+        <<interface>>
+        +project(userId)
+    }
+    class AccountQueryService {
+        <<interface>>
+        +exists(userId)
+        +getMinimalAccount(userId, fieldSet)
+    }
+    class CampusIdentityVerifier {
+        <<interface>>
+        +verify(identityInput)
+    }
+    class IdentityVerificationResult {
+        +Boolean verified
+        +String identityKey
+        +String failureCode
+    }
+    class CurrentUser {
+        +Long userId
+        +Set roleCodes
+    }
+    class PublicProfileDTO {
+        +Long userId
+        +String nickname
+        +String avatarUrl
+    }
+    class UserAccount {
+        <<entity>>
+        +Long id
+    }
+    class UserProfile {
+        <<entity>>
+        +Long userId
+    }
+    class AuthSession {
+        <<entity>>
+        +String id
+        +Long userId
+    }
+
+    AccountService ..> CampusIdentityVerifier : 校验身份（R06待定）
+    CampusIdentityVerifier ..> IdentityVerificationResult : 返回
+    AccountService ..> UserAccount : 创建或查询
+    AuthService ..> UserAccount : 验证账号
+    AuthService ..> AuthSession : 建立或终止
+    AuthService ..> CurrentUser : 建立上下文
+    ProfileService ..> UserProfile : 查询和更新
+    PublicAuthorView ..> UserProfile : 白名单投影
+    PublicAuthorView ..> PublicProfileDTO : 返回
+    AccountQueryService ..> UserAccount : 最小查询
+    PolicyService ..> AccountService : 提供开通前说明
