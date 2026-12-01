@@ -1,0 +1,13 @@
+stateDiagram-v2
+    direction LR
+    state "待处理 PENDING" as Pending
+    state "已同意 ACCEPTED" as Accepted
+    state "已拒绝 REJECTED" as Rejected
+
+    [*] --> Pending : 创建联系申请
+    Pending --> Pending : 同向重复，返回同一申请
+    Pending --> Pending : 反向申请，返回同一申请（R05）
+    Pending --> Accepted : 接收方同意，双方确认完成（R03）
+    Pending --> Rejected : 接收方拒绝
+    Accepted --> [*]
+    Rejected --> [*]
