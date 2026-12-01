@@ -1,0 +1,58 @@
+classDiagram
+    direction LR
+
+    class UserAccount {
+        <<M1 reference>>
+        +Long id
+    }
+    class ContactRequest {
+        +Long id
+        +Long requesterId
+        +Long recipientId
+        +String pairKey
+        +ContactRequestStatus status
+        +Date createdAt
+        +Date respondedAt
+    }
+    class ContactRequestStatus {
+        <<enumeration>>
+        PENDING
+        ACCEPTED
+        REJECTED
+    }
+    class ContactRelationship {
+        +Long id
+        +Long userAId
+        +Long userBId
+        +ContactStatus status
+        +Date establishedAt
+        +Date terminatedAt
+        +Long terminatedBy
+    }
+    class ContactStatus {
+        <<enumeration>>
+        ACTIVE
+        TERMINATED
+    }
+    class Conversation {
+        +Long id
+        +Long contactId
+        +Date createdAt
+    }
+    class PrivateMessage {
+        +Long id
+        +Long conversationId
+        +Long senderId
+        +String body
+        +Date sentAt
+    }
+
+    UserAccount "1" -- "*" ContactRequest : requester
+    UserAccount "1" -- "*" ContactRequest : recipient
+    UserAccount "1" -- "*" ContactRelationship : participant
+    ContactRequest ..> ContactRequestStatus : 申请状态
+    ContactRequest ..> ContactRelationship : 同意后建立或激活
+    ContactRelationship ..> ContactStatus : 联系状态
+    ContactRelationship "1" -- "1" Conversation : 当前首选一对一
+    Conversation "1" -- "*" PrivateMessage : 包含
+    UserAccount "1" -- "*" PrivateMessage : sender
