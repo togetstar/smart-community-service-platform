@@ -1,0 +1,11 @@
+stateDiagram-v2
+    direction LR
+    state "有效 ACTIVE" as Active
+    state "已退出 LOGGED_OUT" as LoggedOut
+    state "已过期 EXPIRED" as Expired
+
+    [*] --> Active : 登录验证成功并创建会话
+    Active --> LoggedOut : 用户主动退出当前会话
+    Active --> Expired : 到达有效期或系统判定失效
+    LoggedOut --> [*]
+    Expired --> [*]
