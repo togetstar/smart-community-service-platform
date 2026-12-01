@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor S as 学生
+    participant FE as 前端
+    participant AU as AuthService
+    participant CIV as CampusIdentityVerifier
+    participant DB as 数据库
+    participant API as 受保护业务接口
+
+    S->>FE: 提交登录信息
+    FE->>AU: POST /auth/login
+    AU->>CIV: verify(credentials)
+    Note over CIV: 凭证形式与校验实现由R06后续确定
+    alt 验证失败
+        CIV-->>AU: verified=false
+        AU-->>FE: 401，不创建会话
+    else 验证成功
+        CIV-->>AU: identityKey
+        AU->>DB: 查询身份绑定和 UserAccount
+        alt 社区账号不存在
+            AU-->>FE: 401或引导首次开通
+        else 社区账号存在
+            AU->>DB: 创建 ACTIVE AuthSession
+            AU-->>FE: 200，会话结果
+            FE->>API: 携带会话访问受保护功能
+            API->>AU: requireUser(session)
+            alt 会话有效
+                AU-->>API: CurrentUser
+                API-->>FE: 返回业务结果
+            else 会话失效
+                AU-->>API: 401
+                API-->>FE: 提示重新登录
+            end
+        end
+    end
