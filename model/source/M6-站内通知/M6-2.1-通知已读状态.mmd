@@ -1,0 +1,18 @@
+stateDiagram-v2
+    direction LR
+
+    state "未读 UNREAD" as Unread
+    state "已读 READ" as Read
+
+    [*] --> Unread : 首次接收有效事件
+    Unread --> Read : 接收人阅读并标记已读
+    Read --> Read : 接收人重复标记，返回已读
+
+    note bottom of Unread
+        查看列表不改变状态
+        重复投递不创建新通知
+    end note
+    note bottom of Read
+        重复投递不重置已读
+        无跳转权限时仍保留已读
+    end note
