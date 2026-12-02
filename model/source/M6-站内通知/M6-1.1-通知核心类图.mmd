@@ -1,0 +1,57 @@
+classDiagram
+    direction LR
+
+    class User {
+        +Long id
+    }
+    class NotificationEvent {
+        +String eventId
+        +Long recipientId
+        +NotificationType type
+        +String summary
+        +String targetType
+        +Long targetId
+    }
+    class Notification {
+        +Long id
+        +Long userId
+        +NotificationType type
+        +String eventId
+        +String summary
+        +String targetType
+        +Long targetId
+        +Boolean isRead
+        +DateTime createdAt
+    }
+    class NotificationType {
+        <<enumeration>>
+        COMMENT
+        CONTACT_REQUEST
+        TASK_PROGRESS
+    }
+    class NotificationService {
+        +receive(event)
+        +listMine(userId, page)
+        +markRead(userId, notificationId)
+        +resolveTarget(userId, notificationId)
+    }
+    class NotificationRepository {
+        +insertIfAbsent(notification)
+        +listByUser(userId, page)
+        +markReadByUser(userId, notificationId)
+        +findByUser(userId, notificationId)
+    }
+    class TargetAccessPolicy {
+        <<interface>>
+        +canView(userId, targetType, targetId)
+    }
+
+    User "1" -- "0..*" Notification : 接收
+    Notification --> NotificationType : 类型
+    NotificationEvent --> NotificationType : 类型
+    NotificationService ..> NotificationEvent : 接收事件
+    NotificationService ..> NotificationRepository : 按接收人读写
+    NotificationService ..> TargetAccessPolicy : 校验跳转权限
+    NotificationRepository ..> Notification : 持久化
+    note for Notification "接收人＋类型＋事件号唯一"
+    note for TargetAccessPolicy "由帖子、私信或跑腿模块判断当前可见性"

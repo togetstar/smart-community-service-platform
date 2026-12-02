@@ -1,0 +1,52 @@
+sequenceDiagram
+    autonumber
+    actor U as 学生用户
+    participant B as 事件来源模块
+    participant FE as 前端
+    participant API as 通知接口
+    participant NS as NotificationService
+    participant DB as 通知存储
+    participant P as 目标访问策略
+
+    B->>NS: 业务提交后投递评论、联系申请或跑腿进度事件
+    NS->>DB: 按接收人、类型和事件号写入未读通知
+    DB-->>NS: 新增通知或返回已有记录
+    NS-->>B: 返回投递结果，失败不回滚原业务
+
+    U->>FE: 打开站内通知
+    FE->>API: GET /me/notifications
+    API->>NS: listMine（当前会话用户，分页参数）
+    NS->>DB: 按接收人分页查询
+    DB-->>NS: 通知摘要及已读状态
+    NS-->>API: 返回本人通知列表
+    API-->>FE: 展示通知列表
+
+    U->>FE: 阅读一条通知
+    FE->>API: POST /me/notifications/{id}/read
+    API->>NS: markRead（当前会话用户，通知 ID）
+    NS->>DB: 按接收人和通知 ID 更新已读
+    alt 通知不存在或属于他人
+        NS-->>API: 404，状态不变
+    else 本人通知，含重复标记
+        NS-->>API: 返回已读状态
+    end
+    API-->>FE: 返回标记结果
+
+    opt 学生点击跳转目标
+        FE->>API: 请求通知跳转
+        API->>NS: resolveTarget（当前会话用户，通知 ID）
+        NS->>DB: 按接收人和通知 ID 读取目标引用
+        alt 无本人通知
+            NS-->>API: 404，不返回目标
+        else 找到本人通知
+            NS->>P: 校验本人能否访问当前目标
+            P-->>NS: 返回当前访问判定
+            alt 目标存在且有权访问
+                NS-->>API: 返回可用跳转入口
+                Note over FE,P: 打开目标时由对应模块再次校验
+            else 目标不可用或无访问权限
+                NS-->>API: 提示无法跳转
+            end
+        end
+        API-->>FE: 跳转或保留通知摘要
+    end
