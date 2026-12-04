@@ -10,7 +10,6 @@ sequenceDiagram
     S->>FE: 提交登录信息
     FE->>AU: POST /auth/login
     AU->>CIV: verify(credentials)
-    Note over CIV: 凭证形式与校验实现由R06后续确定
     alt 验证失败
         CIV-->>AU: verified=false
         AU-->>FE: 401，不创建会话

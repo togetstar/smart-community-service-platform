@@ -56,8 +56,8 @@ classDiagram
         +String id
         +Long userId
     }
-
-    AccountService ..> CampusIdentityVerifier : 校验身份（R06待定）
+    
+    AccountService ..> CampusIdentityVerifier : 校验身份
     CampusIdentityVerifier ..> IdentityVerificationResult : 返回
     AccountService ..> UserAccount : 创建或查询
     AuthService ..> UserAccount : 验证账号

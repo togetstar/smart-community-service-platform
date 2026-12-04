@@ -13,7 +13,6 @@ sequenceDiagram
         AS-->>FE: 400，不创建账号
     else 前置校验通过
         AS->>CIV: verify(identityInput)
-        Note over CIV: R06待定，不固化统一认证或邮箱方案
         alt 校内身份校验失败
             CIV-->>AS: verified=false，failureCode
             AS-->>FE: 身份校验失败，不创建数据
