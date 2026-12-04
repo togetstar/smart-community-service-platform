@@ -32,106 +32,7 @@
 
 ### 1.1 跑腿任务核心类图
 
-![1.1 跑腿任务核心类图](../../model/images/M7-跑腿任务/01-1.1-跑腿任务核心类图.png)
-
-```mermaid
-classDiagram
-    direction TB
-    class User {
-        +Long id
-        +String nickname
-    }
-    class ErrandTask {
-        +Long id
-        +Long publisherId
-        +Long acceptorId
-        +String summary
-        +String content
-        +String privateHandover
-        +Long rewardCents
-        +DateTime deadlineAt
-        +TaskStatus status
-        +Long version
-        +DateTime createdAt
-        +DateTime acceptedAt
-        +DateTime submittedAt
-        +DateTime completedAt
-        +DateTime cancelledAt
-        +DateTime expiredAt
-    }
-    class CancellationRequest {
-        +Long id
-        +Long taskId
-        +Long requesterId
-        +Long responderId
-        +String reason
-        +CancelStatus status
-        +DateTime createdAt
-        +DateTime respondedAt
-        +Long closedBy
-        +DateTime closedAt
-        +String closeReason
-    }
-    class TaskDispute {
-        +Long id
-        +Long taskId
-        +Long submitterId
-        +String description
-        +DisputeStatus status
-        +DateTime createdAt
-    }
-    class DisputeHandlingRecord {
-        +Long id
-        +Long disputeId
-        +Long operatorId
-        +String opinion
-        +String reason
-        +TaskStatus beforeStatus
-        +TaskStatus afterStatus
-        +DateTime handledAt
-    }
-    class SubmissionReceipt {
-        +Long userId
-        +String operation
-        +String requestKey
-        +String payloadHash
-        +Long taskId
-    }
-    class TaskStatus {
-        <<enumeration>>
-        OPEN
-        ACCEPTED
-        AWAITING_CONFIRMATION
-        COMPLETED
-        CANCELLED
-        EXPIRED
-    }
-    class CancelStatus {
-        <<enumeration>>
-        PENDING
-        APPROVED
-        REJECTED
-        CLOSED
-    }
-    class DisputeStatus {
-        <<enumeration>>
-        PENDING
-        RESOLVED
-    }
-    User "1" -- "0..*" ErrandTask : 发布者
-    User "0..1" -- "0..*" ErrandTask : 接单人
-    ErrandTask "1" -- "0..*" CancellationRequest : 取消历史
-    User "1" -- "0..*" CancellationRequest : 发起者
-    CancellationRequest ..> User : 指定另一参与者答复
-    ErrandTask "1" -- "0..*" TaskDispute : 纠纷历史
-    User "1" -- "0..*" TaskDispute : 提交者
-    TaskDispute "1" -- "0..1" DisputeHandlingRecord : 结案记录
-    User "1" -- "0..*" DisputeHandlingRecord : 授权处理人
-    SubmissionReceipt "1" -- "1" ErrandTask : 本次发布结果
-    ErrandTask ..> TaskStatus : 状态
-    CancellationRequest ..> CancelStatus : 状态
-    TaskDispute ..> DisputeStatus : 独立状态
-```
+<img src="../../model/images/M7-跑腿任务/01-1.1-跑腿任务核心类图.png" alt="1.1 跑腿任务核心类图" style="zoom: 33%;" />
 
 要点：
 
@@ -143,49 +44,7 @@ classDiagram
 
 ### 1.2 宠物与签到类图
 
-![1.2 宠物与签到类图](../../model/images/M8-虚拟宠物/02-1.2-宠物与签到类图.png)
-
-```mermaid
-classDiagram
-    direction TB
-    class User {
-        +Long id
-    }
-    class Pet {
-        +Long id
-        +Long userId
-        +Long growthValue
-        +String ruleVersion
-        +DateTime createdAt
-    }
-    class CheckInRecord {
-        +Long id
-        +Long userId
-        +Long petId
-        +LocalDate businessDate
-        +Long growthDelta
-        +String ruleVersion
-        +DateTime createdAt
-    }
-    class GrowthRule {
-        +String version
-        +Long dailyGrowth
-        +String description
-    }
-    class GrowthStage {
-        +String ruleVersion
-        +Integer order
-        +String name
-        +Long minimumGrowth
-    }
-    User "1" -- "0..1" Pet : 首次进入后唯一
-    Pet "1" -- "0..*" CheckInRecord : 成长来源
-    User "1" -- "0..*" CheckInRecord : 每日签到
-    Pet "0..*" -- "1" GrowthRule : 固定规则版本
-    CheckInRecord "0..*" -- "1" GrowthRule : 奖励依据
-    GrowthRule "1" -- "1..*" GrowthStage : 阶段阈值
-    Pet ..> GrowthStage : 按成长值推导当前阶段
-```
+<img src="../../model/images/M8-虚拟宠物/02-1.2-宠物与签到类图.png" alt="1.2 宠物与签到类图" style="zoom:33%;" />
 
 要点：
 
@@ -200,33 +59,6 @@ classDiagram
 
 ![2.1 跑腿任务生命周期](../../model/images/M7-跑腿任务/03-2.1-跑腿任务生命周期.png)
 
-```mermaid
-stateDiagram-v2
-    direction TB
-    state "待接单 OPEN" as Open
-    state "已接单 ACCEPTED" as Accepted
-    state "待确认 AWAITING_CONFIRMATION" as Awaiting
-    state "已完成 COMPLETED" as Completed
-    state "已取消 CANCELLED" as Cancelled
-    state "已过期 EXPIRED" as Expired
-    [*] --> Open : 有效发布并提交事务
-    Open --> Accepted : 非发布者且未过期，原子接单成功
-    Open --> Cancelled : 发布者直接取消且仍未过期
-    Open --> Expired : 服务端时间达到截止时间
-    Accepted --> Awaiting : 接单人提交完成且无待处理取消申请
-    Awaiting --> Completed : 发布者确认且无待处理取消申请
-    Accepted --> Cancelled : 另一方同意取消或授权纠纷调整
-    Awaiting --> Cancelled : 另一方同意取消或授权纠纷调整
-    Awaiting --> Completed : 授权纠纷调整并记录理由
-    Completed --> [*]
-    Cancelled --> [*]
-    Expired --> [*]
-    note right of Accepted
-        提交取消申请或纠纷不改变此状态
-        已接单后不自动按接单截止时间终止
-    end note
-```
-
 要点：
 
 - 到期判断使用服务端数据库时间，边界为 `now >= deadlineAt`；接单原子更新必须包含 `deadlineAt > now`，不能只依赖定时任务。
@@ -237,27 +69,6 @@ stateDiagram-v2
 ### 2.2 取消申请生命周期
 
 ![2.2 取消申请生命周期](../../model/images/M7-跑腿任务/04-2.2-取消申请生命周期.png)
-
-```mermaid
-stateDiagram-v2
-    direction TB
-    state "待对方确认 PENDING" as Pending
-    state "已同意 APPROVED" as Approved
-    state "已拒绝 REJECTED" as Rejected
-    state "已关闭 CLOSED" as Closed
-    [*] --> Pending : 已接单或待确认，参与者申请
-    Pending --> Approved : 指定另一方同意，同事务将任务设为已取消
-    Pending --> Rejected : 指定另一方拒绝，任务状态不变
-    Pending --> Closed : 管理员经纠纷处理将任务变为终态
-    Approved --> [*]
-    Rejected --> [*]
-    Closed --> [*]
-    note right of Pending
-        申请人不能审批自己的申请
-        任务保持原业务状态但暂停完成流程
-        同意时重新检查任务状态及参与者
-    end note
-```
 
 要点：
 
@@ -270,26 +81,6 @@ stateDiagram-v2
 
 ![2.3 宠物初始化与成长](../../model/images/M8-虚拟宠物/05-2.3-宠物初始化与成长.png)
 
-```mermaid
-stateDiagram-v2
-    direction TB
-    state "尚未初始化" as Absent
-    state "当前阶段 k" as Current
-    state "达到下一阶段" as Next
-    [*] --> Absent
-    Absent --> Current : 首次进入，唯一创建且成长值为0
-    Current --> Current : 首次签到增加成长值，未达到下一阈值
-    Current --> Next : 首次签到增加成长值，达到下一阈值
-    Next --> Current : 按规则版本计算满足的最高阶段
-    Current --> Current : 同日重复签到或刷新，不增加成长值
-    note right of Current
-        名称、签到奖励和阈值待确认
-        阶段是成长值的展示结果
-        最高阶段仍可签到累计成长值
-        奖励跨越多级时直接计算最高符合阶段
-    end note
-```
-
 要点：本图说明业务成长过程，并不要求将“尚未初始化”或“达到下一阶段”存成数据库状态。成长值、规则版本与签到记录是持久化依据。
 
 ## 3. 时序图
@@ -298,43 +89,7 @@ stateDiagram-v2
 
 ### 3.1 浏览任务和查看本人任务（FR-30 / FR-33）
 
-![3.1 浏览任务和查看本人任务](../../model/images/M7-跑腿任务/06-3.1-浏览任务和查看本人任务.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 用户前端
-    participant Auth as 鉴权
-    participant S as TaskQueryService
-    participant DB as 数据库
-    FE->>Auth: GET /errands 或 /me/errands?role=publisher或acceptor
-    alt 未登录或会话失效
-        Auth-->>FE: 401
-    else 会话有效
-        Auth->>S: list(currentUserId, filters, role)
-        S->>S: 校验筛选值与分页，限制页大小
-        alt 任务大厅
-            S->>DB: 默认OPEN且deadlineAt大于数据库当前时间
-            DB-->>S: 符合筛选的概要、报酬、有效状态
-        else 我的任务
-            S->>DB: 按角色强制publisherId或acceptorId等于当前用户
-            DB-->>S: 本人任务及历史进度
-        end
-        S-->>FE: 200 列表摘要，不返回私人交接信息
-    end
-    FE->>Auth: GET /errands/{id}/private-handover
-    Auth->>S: 会话有效后查询当前身份及任务
-    S->>DB: 查询任务参与关系
-    DB-->>S: 发布者、接单人
-    alt 当前用户是任务参与者
-        S->>DB: 读取私人交接信息
-        DB-->>S: 私人字段
-        S-->>FE: 200 私人交接信息
-    else 其他访问者
-        S-->>FE: 404，不返回私人字段
-    end
-    Note over Auth,S: 管理核查走独立管理接口，实时检查errand:private:read
-```
+<img src="../../model/images/M7-跑腿任务/06-3.1-浏览任务和查看本人任务.png" alt="3.1 浏览任务和查看本人任务" style="zoom: 33%;" />
 
 要点：
 
@@ -344,45 +99,7 @@ sequenceDiagram
 
 ### 3.2 发布任务（FR-31 / NFR-04）
 
-![3.2 发布任务](../../model/images/M7-跑腿任务/07-3.2-发布任务.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 发布者前端
-    participant Auth as 鉴权
-    participant S as TaskService
-    participant DB as 数据库
-    FE->>FE: 保留填写内容，为本次提交生成稳定requestKey
-    FE->>Auth: POST /errands，requestKey及内容
-    Auth->>S: 校验会话与任务发布权限后传currentUserId
-    S->>S: 校验结构、内容、正数金额精度，计算请求摘要
-    S->>DB: BEGIN，争用用户和操作及requestKey唯一键
-    alt 已有成功回执且摘要相同
-        DB-->>S: 已保存的taskId
-        S->>DB: 结束只读事务
-        S-->>FE: 200 原taskId及当前状态，duplicate=true
-    else 相同键但内容不同
-        S->>DB: ROLLBACK
-        S-->>FE: 409 IDEMPOTENCY_KEY_REUSED
-    else 首次提交获得唯一键
-        S->>DB: 以数据库当前时间校验截止时间仍在未来
-        alt 校验通过
-            S->>DB: INSERT任务OPEN及成功回执，COMMIT
-            S-->>FE: 201 taskId及OPEN
-        else 截止时间无效或任一写入失败
-            S->>DB: ROLLBACK，任务及回执一起撤销
-            S-->>FE: 400 校验提示或失败结果
-        end
-    end
-    Note over FE,DB: 并发唯一冲突等待获胜事务完成，再开启新事务读取回执
-    alt 响应中断或网络失败
-        FE->>FE: 保留表单与原requestKey，提示结果未确认
-        FE->>Auth: 恢复网络后以相同键及内容重试
-    else 收到明确成功结果
-        FE->>FE: 展示已保存任务，结束本次提交
-    end
-```
+<img src="../../model/images/M7-跑腿任务/07-3.2-发布任务.png" alt="3.2 发布任务" style="zoom: 33%;" />
 
 要点：
 
@@ -393,183 +110,25 @@ sequenceDiagram
 
 ### 3.3 接单（FR-32 / NFR-03）
 
-![3.3 接单](../../model/images/M7-跑腿任务/08-3.3-接单.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 接单者前端
-    participant Auth as 鉴权
-    participant S as TaskService
-    participant DB as 数据库
-    participant N as 通知模块D
-    FE->>Auth: POST /errands/{id}/accept
-    Auth->>S: 会话有效，传currentUserId
-    S->>DB: BEGIN
-    S->>DB: 原子UPDATE：OPEN且接单人空且发布者非本人且未过期
-    Note over S,DB: 设置acceptorId及ACCEPTED，version加1；检查受影响行数
-    alt 恰好更新一行
-        S->>DB: 同事务保存accepted事件，COMMIT
-        S-->>FE: 200 接单成功
-        S->>N: 提交后按eventId投递，通知发布者
-    else 更新零行
-        S->>DB: ROLLBACK，查询任务当前结果
-        DB-->>S: 不存在、自接单、已过期或已有接单人
-        alt 当前用户已是原接单成功者
-            S-->>FE: 200 返回当前结果，不重复生成事件
-        else 其他失败情形
-            S-->>FE: 404 不存在、400 自接单或409 不可接取
-        end
-    end
-    Note over S,N: 多人同时请求时只有一次原子更新成功，失败者不获交接信息
-```
+<img src="../../model/images/M7-跑腿任务/08-3.3-接单.png" alt="3.3 接单" style="zoom: 33%;" />
 
 要点：不使用“先查待接单、再无条件更新”的流程；到期、参与者和接单人条件必须进入同一原子更新。已接单者重试只返回已保存结果，即使任务后来进入终态，也不得表现成重新接单成功。
 
 ### 3.4 提交完成与确认完成（FR-31 / FR-32）
 
-![3.4 提交完成与确认完成](../../model/images/M7-跑腿任务/09-3.4-提交完成与确认完成.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 任务参与者前端
-    participant Auth as 鉴权
-    participant S as TaskService
-    participant DB as 数据库
-    participant N as 通知模块D
-    FE->>Auth: POST /errands/{id}/submit-completion 或 /confirm-completion
-    Auth->>S: 会话有效，传当前用户及操作类型
-    S->>DB: BEGIN，锁定任务行并读取待处理取消申请
-    alt 非操作所需身份
-        S->>DB: ROLLBACK
-        S-->>FE: 403，其他人不能推进状态
-    else 有待处理取消申请
-        S->>DB: ROLLBACK
-        S-->>FE: 409，需先处理取消申请
-    else 状态与本次操作匹配
-        alt 接单人提交且状态为ACCEPTED
-            S->>DB: 更新AWAITING_CONFIRMATION及submittedAt，version加1
-            S->>DB: 保存completion_submitted事件，接收人为发布者
-        else 发布者确认且状态为AWAITING_CONFIRMATION
-            S->>DB: 更新COMPLETED及completedAt，version加1
-            S->>DB: 保存completed事件，接收人为接单人
-        end
-        S->>DB: COMMIT
-        S-->>FE: 200 当前状态
-        S->>N: 提交后投递事件
-    else 终态或其他不匹配状态
-        S->>DB: ROLLBACK
-        S-->>FE: 409，不更新状态及通知
-    end
-```
+<img src="../../model/images/M7-跑腿任务/09-3.4-提交完成与确认完成.png" alt="3.4 提交完成与确认完成" style="zoom:33%;" />
 
 要点：角色来自服务端任务记录，不采信请求中的角色。终态重复请求返回当前状态及冲突提示，不再推进状态；完成与取消共用任务锁，不能分别检查后并行覆盖。
 
 ### 3.5 取消任务（FR-34）
 
-![3.5 取消任务](../../model/images/M7-跑腿任务/10-3.5-取消任务.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 任务参与者前端
-    participant Auth as 鉴权
-    participant S as CancellationService
-    participant DB as 数据库
-    participant N as 通知模块D
-    FE->>Auth: POST /errands/{id}/cancellations，填写理由
-    Auth->>S: 会话有效，传currentUserId
-    S->>DB: BEGIN，锁定任务行，读取参与者及有效状态
-    alt 非参与者、已终态或理由无效
-        S->>DB: ROLLBACK
-        S-->>FE: 403、409或400，不更改任务
-    else OPEN且当前用户为发布者且未过期
-        S->>DB: 更新CANCELLED，version加1，COMMIT
-        S-->>FE: 200 已取消
-    else ACCEPTED或AWAITING_CONFIRMATION
-        S->>DB: 没有PENDING时创建申请，指定另一方为responderId
-        Note over S,DB: 同一发起者重复提交返回已有申请；另一方提示先答复
-        S->>DB: 仅新建时保存cancellation_requested事件，COMMIT
-        S-->>FE: 200或201 申请结果，任务仍为原状态
-        S->>N: 提交后通知指定答复人
-    end
-    FE->>Auth: POST /errands/{id}/cancellations/{requestId}/decision
-    Auth->>S: 会话有效，传当前用户及同意或拒绝
-    S->>DB: BEGIN，先锁任务再读申请，校验申请属于此任务
-    alt 不是指定答复人
-        S->>DB: ROLLBACK
-        S-->>FE: 403
-    else 申请已处理或任务已终态
-        S->>DB: 结束事务，不修改既有结果
-        S-->>FE: 返回既有决定或409 已失效
-    else 同意且任务仍在允许状态
-        S->>DB: 同事务更新申请APPROVED及任务CANCELLED，version加1
-        S->>DB: 保存cancellation_decided事件，COMMIT
-        S-->>FE: 200 已取消
-        S->>N: 通知申请人
-    else 拒绝且任务仍在允许状态
-        S->>DB: 仅将申请更新REJECTED，任务状态不变
-        S->>DB: 保存cancellation_decided事件，COMMIT
-        S-->>FE: 200 已拒绝，可继续完成流程
-        S->>N: 通知申请人
-    end
-```
+<img src="../../model/images/M7-跑腿任务/10-3.5-取消任务.png" alt="3.5 取消任务" style="zoom:33%;" />
 
 要点：申请创建、答复、完成及管理员调整都先锁任务行，再锁申请，固定锁顺序。已到期但尚未落库的 `OPEN` 视作 `EXPIRED`，不能通过直接取消改写到期结果。取消成功后所有接单与完成入口都校验终态。
 
 ### 3.6 反馈、处理和查看纠纷（FR-35）
 
-![3.6 反馈处理和查看纠纷](../../model/images/M7-跑腿任务/11-3.6-反馈处理和查看纠纷.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 参与者或管理员前端
-    participant Auth as 鉴权
-    participant S as DisputeService
-    participant DB as 数据库
-    participant D as 审计与通知模块D
-    FE->>Auth: POST /errands/{id}/disputes，提交说明
-    Auth->>S: 会话有效，传当前用户
-    S->>DB: BEGIN，锁任务，检查参与关系及已有接单人
-    alt 非参与者、任务无接单人或说明无效
-        S->>DB: ROLLBACK
-        S-->>FE: 403或400
-    else 可提交
-        S->>DB: 没有待处理纠纷时创建PENDING，否则返回已有记录
-        S->>DB: COMMIT，任务状态保持不变
-        S-->>FE: 201 新纠纷或200 已有纠纷
-    end
-    FE->>Auth: POST /admin/errand-disputes/{id}/resolution
-    Auth->>Auth: 实时校验errand:dispute:handle
-    alt 未登录或权限不足
-        Auth-->>FE: 401或403，不调用处理服务
-    else 授权通过
-        Auth->>S: resolve(adminId, opinion, action, reason, expectedVersion)
-        S->>DB: BEGIN，先锁任务再锁纠纷，读取最新状态与版本
-        S->>S: 校验PENDING、意见非空；调整须附理由及errand:state:adjust权限
-        alt 版本过时、调整非法或输入无效
-            S->>DB: ROLLBACK
-            S-->>FE: 409、403或400，不写成功记录
-        else 全部有效
-            S->>DB: 保存业务处理记录，纠纷设为RESOLVED
-            opt 存在合法状态调整
-                S->>DB: 更新任务及时间、version加1；关闭待处理取消申请
-            end
-            S->>D: 同事务追加ERRAND_DISPUTE_RESOLVED审计
-            D->>DB: 写入操作者、时间、目标、意见摘要及调整理由
-            S->>DB: 保存dispute_resolved事件，COMMIT
-            S-->>FE: 200 处理结果
-            S->>D: 提交后投递事件，通知双方参与者
-        end
-    end
-    FE->>Auth: GET /errands/{taskId}/disputes/{id}
-    Auth->>S: 会话有效，传currentUserId
-    S->>DB: 按taskId及纠纷id查询，并强制检查任务参与关系
-    DB-->>S: 有权时返回状态、意见及业务处理记录
-    S-->>FE: 200 本任务处理意见，或404 无权及不存在
-```
+<img src="../../model/images/M7-跑腿任务/11-3.6-反馈处理和查看纠纷.png" alt="3.6 反馈处理和查看纠纷" style="zoom:33%;" />
 
 要点：
 
@@ -583,76 +142,13 @@ sequenceDiagram
 
 ### 3.7 首次进入与查看宠物（FR-36）
 
-![3.7 首次进入与查看宠物](../../model/images/M8-虚拟宠物/12-3.7-首次进入与查看宠物.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 用户前端
-    participant Auth as 鉴权
-    participant S as PetService
-    participant DB as 数据库
-    FE->>Auth: POST /me/pet/ensure，首次进入宠物页
-    Auth->>S: 会话有效，传currentUserId
-    S->>DB: BEGIN，读取不可变的初始成长规则版本
-    S->>DB: INSERT宠物，userId唯一，growthValue为0
-    alt 新建成功
-        S->>DB: COMMIT
-    else 已存在或并发唯一冲突
-        S->>DB: ROLLBACK，在新事务按userId回查已有宠物
-        DB-->>S: 同一个已保存宠物
-    end
-    S->>S: 按宠物规则版本和成长值计算阶段
-    S-->>FE: 200或201 本人宠物、成长值、阶段及规则
-    FE->>Auth: GET /me/pet，后续查看或刷新
-    Auth->>S: 会话有效，传currentUserId
-    S->>DB: 按当前用户读取宠物与对应规则
-    DB-->>S: 已保存数据
-    S-->>FE: 200 当前成长展示；尚未初始化则404并引导初始化
-```
+<img src="../../model/images/M8-虚拟宠物/12-3.7-首次进入与查看宠物.png" alt="3.7 首次进入与查看宠物" style="zoom:33%;" />
 
 要点：使用单独的初始化命令承接“首次进入自动创建”，普通 GET 只读。并发冲突回查须在失败事务回滚后执行，读到的是获胜事务提交的同一宠物；若获胜事务失败，则重试初始化，不返回虚构数据。
 
 ### 3.8 每日签到（FR-37 / NFR-03）
 
-![3.8 每日签到](../../model/images/M8-虚拟宠物/13-3.8-每日签到.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor FE as 用户前端
-    participant Auth as 鉴权
-    participant S as CheckInService
-    participant DB as 数据库
-    FE->>Auth: POST /me/pet/check-ins
-    Auth->>S: 会话有效，传currentUserId
-    S->>S: 服务端时钟按Asia/Shanghai确定businessDate
-    S->>DB: BEGIN，锁定本用户宠物行并读取固定规则版本
-    alt 尚无宠物
-        S->>DB: ROLLBACK
-        S-->>FE: 409 PET_NOT_INITIALIZED，引导进入宠物页
-    else 已有宠物
-        S->>DB: 查询此用户及businessDate的签到记录
-        alt 已签到
-            DB-->>S: 原签到记录及当前成长值
-            S->>DB: 结束事务，不增加成长值
-            S-->>FE: 200 duplicate=true及当前成长展示
-        else 未签到
-            S->>DB: INSERT记录，用户及businessDate唯一
-            S->>DB: UPDATE growthValue等于原值加本次growthDelta
-            alt 两项写入均成功
-                S->>DB: COMMIT
-                S->>S: 计算当前阶段
-                S-->>FE: 201 签到结果、成长值、阶段及规则版本
-            else 唯一冲突或任一写入失败
-                S->>DB: ROLLBACK，两项写入全部撤销
-                S->>DB: 新事务回查当日记录及当前成长值
-                S-->>FE: 已有记录则200 duplicate=true，否则失败可重试
-            end
-        end
-    end
-    Note over S,DB: 同用户串行更新成长值，唯一约束兜底，刷新仍读已保存结果
-```
+<img src="../../model/images/M8-虚拟宠物/13-3.8-每日签到.png" alt="3.8 每日签到" style="zoom:33%;" />
 
 要点：
 
