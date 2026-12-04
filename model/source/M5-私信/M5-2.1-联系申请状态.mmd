@@ -6,8 +6,8 @@ stateDiagram-v2
 
     [*] --> Pending : 创建联系申请
     Pending --> Pending : 同向重复，返回同一申请
-    Pending --> Pending : 反向申请，返回同一申请（R05）
-    Pending --> Accepted : 接收方同意，双方确认完成（R03）
+    Pending --> Pending : 反向申请，返回同一申请
+    Pending --> Accepted : 接收方同意，双方确认完成
     Pending --> Rejected : 接收方拒绝
     Accepted --> [*]
     Rejected --> [*]

@@ -20,7 +20,7 @@ sequenceDiagram
     else 已经TERMINATED
         CS-->>FE: 幂等结果或409（待确认）
     end
-
+    
     A->>FE: 尝试发送新消息
     FE->>PM: send(A, conversationId, body)
     PM->>DB: 检查联系状态
@@ -29,12 +29,11 @@ sequenceDiagram
     FE->>PM: listMessages(B, conversationId)
     PM->>DB: 校验B仍是历史会话参与者
     PM-->>FE: 200，返回历史消息
-
+    
     A->>FE: 再次向B发起联系申请
     FE->>CS: requestContact(A, B)
     CS->>DB: 创建新的PENDING申请
     B->>FE: 同意新申请
     FE->>CS: decideRequest(B, requestId, ACCEPT)
     CS->>DB: 同事务更新申请并恢复ACTIVE
-    Note over CS,DB: 是否复用原ContactRelationship和Conversation仍待确认
     CS-->>FE: 200，双方重新允许发送
