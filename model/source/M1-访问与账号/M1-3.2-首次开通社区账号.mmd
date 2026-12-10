@@ -3,38 +3,52 @@ sequenceDiagram
     actor S as 学生
     participant FE as 前端
     participant AS as AccountService
-    participant CIV as CampusIdentityVerifier
+    participant EV as EmailVerificationService
+    participant PG as PasswordGenerator与Hasher
     participant DB as 数据库
 
-    S->>FE: 提交身份输入并确认规则
+    S->>FE: 输入QQ邮箱并请求验证码
+    FE->>AS: POST /account-verification-codes
+    AS->>AS: 校验邮箱格式且域名为@qq.com
+    alt 邮箱格式或域名无效
+        AS-->>FE: 400，不发送验证码
+    else 邮箱有效
+        AS->>EV: sendCode(email)
+        EV-->>AS: 发送结果
+        AS-->>FE: 202，验证码已发送
+    end
+
+    S->>FE: 提交邮箱、验证码并确认规则
     FE->>AS: POST /accounts
-    AS->>AS: 校验输入完整性和确认结果
+    AS->>AS: 校验输入完整性、邮箱域名和确认结果
     alt 未确认规则或输入无效
         AS-->>FE: 400，不创建账号
     else 前置校验通过
-        AS->>CIV: verify(identityInput)
-        alt 校内身份校验失败
-            CIV-->>AS: verified=false，failureCode
-            AS-->>FE: 身份校验失败，不创建数据
-        else 校验成功
-            CIV-->>AS: verified=true，identityKey
-            AS->>DB: 按 identityKey 查询身份绑定
-            alt 已有绑定
+        AS->>EV: verifyCode(email, verificationCode)
+        alt 验证码校验失败
+            EV-->>AS: verified=false，failureCode
+            AS-->>FE: 400，保持未开通
+        else 验证码校验成功
+            EV-->>AS: verified=true，email
+            AS->>DB: 按 email 查询 EmailAccountBinding
+            alt 邮箱已有账号
                 DB-->>AS: existingUserId
-                AS-->>FE: 200，返回既有账号结果
-            else 尚未开通
+                AS-->>FE: 409，账号已存在且不生成密码
+            else 邮箱尚未注册
+                AS->>PG: 生成随机密码并计算passwordHash
+                PG-->>AS: plaintextPassword，passwordHash
                 AS->>DB: BEGIN
-                AS->>DB: 写入 UserAccount、CampusIdentityBinding、UserProfile
+                AS->>DB: 写入 UserAccount、EmailAccountBinding、PasswordCredential、UserProfile
                 alt 提交成功
                     AS->>DB: COMMIT
-                    AS-->>FE: 201，新账号
-                else identityKey 唯一冲突
+                    AS-->>FE: 201，新账号及一次性展示的随机密码
+                else email 唯一冲突
                     AS->>DB: ROLLBACK
                     AS->>DB: 回查并发创建的既有账号
-                    AS-->>FE: 200，返回既有账号结果
+                    AS-->>FE: 409，账号已存在且不展示密码
                 else 其他事务失败
                     AS->>DB: ROLLBACK
-                    AS-->>FE: 500，未产生部分账号数据
+                    AS-->>FE: 500，不展示密码且无部分账号数据
                 end
             end
         end

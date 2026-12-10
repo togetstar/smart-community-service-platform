@@ -9,12 +9,12 @@ sequenceDiagram
     FE->>PS: GET /community-policy
     PS-->>FE: 发布规范、举报方式、资料使用范围
     FE-->>S: 展示说明和主动确认控件
-    S->>FE: 提交开通请求及确认结果
-    FE->>AS: openAccount(identityInput, rulesConfirmed)
+    S->>FE: 提交QQ邮箱、验证码及确认结果
+    FE->>AS: openAccount(email, verificationCode, rulesConfirmed)
     alt 未主动确认
         AS-->>FE: 400，必须先确认说明
         FE-->>S: 保留页面并提示确认
     else 已主动确认
-        AS->>AS: 继续身份校验和开通流程
+        AS->>AS: 继续邮箱验证码校验和开通流程
         AS-->>FE: 返回开通流程结果
     end
