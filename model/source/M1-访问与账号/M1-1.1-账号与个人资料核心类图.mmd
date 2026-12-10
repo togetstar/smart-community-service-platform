@@ -6,9 +6,9 @@ classDiagram
         +Date rulesConfirmedAt
         +Date openedAt
     }
-    class CampusIdentityBinding {
+    class QqEmailBinding {
         +Long userId
-        +String identityKey
+        +String email
         +Date verifiedAt
     }
     class UserProfile {
@@ -33,7 +33,8 @@ classDiagram
         EXPIRED
     }
 
-    UserAccount "1" -- "1" CampusIdentityBinding : 绑定校内身份
+    UserAccount "1" -- "1" QqEmailBinding : 绑定已验证 QQ 邮箱
     UserAccount "1" -- "1" UserProfile : 拥有资料
     UserAccount "1" -- "*" AuthSession : 建立会话
     AuthSession ..> SessionStatus : 会话状态
+    note for QqEmailBinding "QQ 邮箱唯一；账号、绑定与初始资料在同一事务创建"

@@ -1,20 +1,20 @@
 sequenceDiagram
     autonumber
-    actor S as 学生
+    actor S as 用户
     participant FE as 前端
     participant PS as PolicyService
     participant AS as AccountService
 
     S->>FE: 打开社区规则与隐私说明
     FE->>PS: GET /community-policy
-    PS-->>FE: 发布规范、举报方式、资料使用范围
+    PS-->>FE: 返回发布规范、举报方式、资料使用范围
     FE-->>S: 展示说明和主动确认控件
-    S->>FE: 提交开通请求及确认结果
-    FE->>AS: openAccount(identityInput, rulesConfirmed)
-    alt 未主动确认
-        AS-->>FE: 400，必须先确认说明
-        FE-->>S: 保留页面并提示确认
-    else 已主动确认
-        AS->>AS: 继续身份校验和开通流程
-        AS-->>FE: 返回开通流程结果
+    S->>FE: 提交 QQ 邮箱、验证码及规则确认结果
+    FE->>AS: openAccount(email, code, rulesConfirmed)
+    alt 未主动确认规则
+        AS-->>FE: 400，必须先确认规则
+        FE-->>S: 保留输入并提示确认
+    else 已主动确认规则
+        AS->>AS: 校验邮箱验证码并继续开通
+        AS-->>FE: 返回开通结果（详见 M1-3.2）
     end

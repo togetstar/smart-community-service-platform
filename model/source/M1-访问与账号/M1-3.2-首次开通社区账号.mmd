@@ -1,40 +1,46 @@
 sequenceDiagram
     autonumber
-    actor S as 学生
+    actor U as 用户
     participant FE as 前端
     participant AS as AccountService
-    participant CIV as CampusIdentityVerifier
+    participant EV as EmailVerificationService
+    participant MS as VerificationMailSender
     participant DB as 数据库
 
-    S->>FE: 提交身份输入并确认规则
-    FE->>AS: POST /accounts
-    AS->>AS: 校验输入完整性和确认结果
-    alt 未确认规则或输入无效
-        AS-->>FE: 400，不创建账号
-    else 前置校验通过
-        AS->>CIV: verify(identityInput)
-        alt 校内身份校验失败
-            CIV-->>AS: verified=false，failureCode
-            AS-->>FE: 身份校验失败，不创建数据
-        else 校验成功
-            CIV-->>AS: verified=true，identityKey
-            AS->>DB: 按 identityKey 查询身份绑定
-            alt 已有绑定
-                DB-->>AS: existingUserId
-                AS-->>FE: 200，返回既有账号结果
-            else 尚未开通
-                AS->>DB: BEGIN
-                AS->>DB: 写入 UserAccount、CampusIdentityBinding、UserProfile
-                alt 提交成功
-                    AS->>DB: COMMIT
-                    AS-->>FE: 201，新账号
-                else identityKey 唯一冲突
-                    AS->>DB: ROLLBACK
-                    AS->>DB: 回查并发创建的既有账号
-                    AS-->>FE: 200，返回既有账号结果
+    U->>FE: 输入 QQ 邮箱并请求验证码
+    FE->>AS: requestOpeningCode(email)
+    AS->>EV: sendOpeningCode(email)
+    EV->>MS: sendCode(email, code)
+    MS-->>EV: 返回发送结果
+    EV-->>AS: 返回发送结果
+    AS-->>FE: 提示发送成功或失败
+
+    U->>FE: 提交 QQ 邮箱、验证码及规则确认结果
+    FE->>AS: openAccount(email, code, rulesConfirmed)
+    alt 未确认社区规则
+        AS-->>FE: 提示确认规则，不创建账号
+    else 已确认社区规则
+        AS->>EV: verifyOpeningCode(email, code)
+        EV-->>AS: 返回校验结果
+        alt 验证码校验失败
+            AS-->>FE: 提示校验失败，不创建账号
+        else 验证码校验通过
+            AS->>DB: 按 QQ 邮箱查询绑定
+            alt 邮箱已绑定
+                DB-->>AS: 返回既有账号
+                AS-->>FE: 返回账号已存在的处理结果
+            else 邮箱尚未绑定
+                AS->>DB: 同一事务写入账号、QQ 邮箱绑定与初始资料
+                alt 事务成功
+                    DB-->>AS: 提交成功
+                    AS-->>FE: 返回首次开通成功
+                else 邮箱唯一约束冲突
+                    AS->>DB: 回滚并查询该邮箱的既有绑定
+                    DB-->>AS: 返回并发开通的既有账号
+                    AS-->>FE: 返回账号已存在的处理结果
                 else 其他事务失败
-                    AS->>DB: ROLLBACK
-                    AS-->>FE: 500，未产生部分账号数据
+                    AS->>DB: 回滚，不保留部分数据
+                    AS-->>FE: 提示开通失败
                 end
             end
         end

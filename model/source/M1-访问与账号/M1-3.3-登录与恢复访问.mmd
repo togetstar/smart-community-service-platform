@@ -3,19 +3,19 @@ sequenceDiagram
     actor S as 学生
     participant FE as 前端
     participant AU as AuthService
-    participant CIV as CampusIdentityVerifier
+    participant CV as LoginCredentialVerifier
     participant DB as 数据库
     participant API as 受保护业务接口
 
     S->>FE: 提交登录信息
     FE->>AU: POST /auth/login
-    AU->>CIV: verify(credentials)
+    AU->>CV: verify(credentials)
     alt 验证失败
-        CIV-->>AU: verified=false
+        CV-->>AU: verified=false
         AU-->>FE: 401，不创建会话
     else 验证成功
-        CIV-->>AU: identityKey
-        AU->>DB: 查询身份绑定和 UserAccount
+        CV-->>AU: 已验证的账号标识
+        AU->>DB: 按已验证的账号标识查询 UserAccount
         alt 社区账号不存在
             AU-->>FE: 401或引导首次开通
         else 社区账号存在

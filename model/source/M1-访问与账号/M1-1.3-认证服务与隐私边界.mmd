@@ -5,7 +5,8 @@ classDiagram
         +getCommunityPolicy()
     }
     class AccountService {
-        +openAccount(identityInput, rulesConfirmed)
+        +requestOpeningCode(email)
+        +openAccount(email, code, rulesConfirmed)
     }
     class AuthService {
         +login(credentials)
@@ -25,14 +26,17 @@ classDiagram
         +exists(userId)
         +getMinimalAccount(userId, fieldSet)
     }
-    class CampusIdentityVerifier {
-        <<interface>>
-        +verify(identityInput)
+    class EmailVerificationService {
+        +sendOpeningCode(email)
+        +verifyOpeningCode(email, code)
     }
-    class IdentityVerificationResult {
-        +Boolean verified
-        +String identityKey
-        +String failureCode
+    class VerificationMailSender {
+        <<interface>>
+        +sendCode(email, code)
+    }
+    class LoginCredentialVerifier {
+        <<interface>>
+        +verify(credentials)
     }
     class CurrentUser {
         +Long userId
@@ -57,8 +61,9 @@ classDiagram
         +Long userId
     }
     
-    AccountService ..> CampusIdentityVerifier : 校验身份
-    CampusIdentityVerifier ..> IdentityVerificationResult : 返回
+    AccountService ..> EmailVerificationService : 发送与校验开通验证码
+    EmailVerificationService ..> VerificationMailSender : 投递至 QQ 邮箱
+    AuthService ..> LoginCredentialVerifier : 验证登录凭证
     AccountService ..> UserAccount : 创建或查询
     AuthService ..> UserAccount : 验证账号
     AuthService ..> AuthSession : 建立或终止

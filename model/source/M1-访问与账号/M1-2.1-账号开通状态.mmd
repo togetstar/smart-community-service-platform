@@ -1,13 +1,16 @@
 stateDiagram-v2
     direction LR
     state "未开通" as Unopened
-    state "校验中" as Verifying
+    state "待提交验证码" as CodeSent
+    state "校验与事务处理中" as Verifying
     state "已开通" as Opened
 
     [*] --> Unopened
-    Unopened --> Unopened : 未确认规则，拒绝开通
-    Unopened --> Verifying : 已确认规则并提交身份输入
-    Verifying --> Unopened : 身份校验失败或输入无效
-    Verifying --> Opened : 校验通过并完成事务
-    Verifying --> Opened : 已存在相同身份绑定，返回既有账号
-    Opened --> Opened : 相同身份再次提交，返回既有账号
+    Unopened --> CodeSent : QQ 邮箱验证码发送成功
+    Unopened --> Unopened : 发送失败，提示重试
+    CodeSent --> Verifying : 提交验证码并主动确认规则
+    CodeSent --> CodeSent : 未确认规则，拒绝开通
+    Verifying --> Unopened : 验证失败或事务回滚，无部分数据
+    Verifying --> Opened : 账号、邮箱绑定及资料提交成功
+    Verifying --> Opened : 邮箱已绑定或并发冲突，返回既有结果
+    Opened --> Opened : 重复提交，不新增账号
