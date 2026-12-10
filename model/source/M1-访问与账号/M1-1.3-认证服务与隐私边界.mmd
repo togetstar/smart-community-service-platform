@@ -5,10 +5,11 @@ classDiagram
         +getCommunityPolicy()
     }
     class AccountService {
-        +openAccount(identityInput, rulesConfirmed)
+        +sendVerificationCode(email)
+        +openAccount(email, verificationCode, rulesConfirmed)
     }
     class AuthService {
-        +login(credentials)
+        +login(email, password)
         +logout(sessionId)
         +requireUser(session)
     }
@@ -25,14 +26,24 @@ classDiagram
         +exists(userId)
         +getMinimalAccount(userId, fieldSet)
     }
-    class CampusIdentityVerifier {
+    class EmailVerificationService {
         <<interface>>
-        +verify(identityInput)
+        +sendCode(email)
+        +verifyCode(email, code)
     }
-    class IdentityVerificationResult {
+    class EmailVerificationResult {
         +Boolean verified
-        +String identityKey
+        +String email
         +String failureCode
+    }
+    class PasswordGenerator {
+        <<interface>>
+        +generate()
+    }
+    class PasswordHasher {
+        <<interface>>
+        +hash(password)
+        +matches(password, passwordHash)
     }
     class CurrentUser {
         +Long userId
@@ -56,15 +67,31 @@ classDiagram
         +String id
         +Long userId
     }
+    class EmailAccountBinding {
+        <<entity>>
+        +Long userId
+        +String email
+    }
+    class PasswordCredential {
+        <<entity>>
+        +Long userId
+        +String passwordHash
+    }
     
-    AccountService ..> CampusIdentityVerifier : 校验身份
-    CampusIdentityVerifier ..> IdentityVerificationResult : 返回
+    AccountService ..> EmailVerificationService : 发送并校验验证码
+    EmailVerificationService ..> EmailVerificationResult : 返回
+    AccountService ..> PasswordGenerator : 生成初始随机密码
+    AccountService ..> PasswordHasher : 仅保存密码哈希
     AccountService ..> UserAccount : 创建或查询
-    AuthService ..> UserAccount : 验证账号
+    AccountService ..> EmailAccountBinding : 建立唯一邮箱绑定
+    AccountService ..> PasswordCredential : 创建登录凭证
+    AuthService ..> EmailAccountBinding : 按邮箱定位账号
+    AuthService ..> PasswordCredential : 读取密码哈希
+    AuthService ..> PasswordHasher : 校验密码
+    AuthService ..> UserAccount : 验证账号存在
     AuthService ..> AuthSession : 建立或终止
     AuthService ..> CurrentUser : 建立上下文
     ProfileService ..> UserProfile : 查询和更新
     PublicAuthorView ..> UserProfile : 白名单投影
     PublicAuthorView ..> PublicProfileDTO : 返回
     AccountQueryService ..> UserAccount : 最小查询
-    PolicyService ..> AccountService : 提供开通前说明

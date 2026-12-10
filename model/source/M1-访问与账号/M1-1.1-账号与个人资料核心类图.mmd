@@ -6,10 +6,15 @@ classDiagram
         +Date rulesConfirmedAt
         +Date openedAt
     }
-    class CampusIdentityBinding {
+    class EmailAccountBinding {
         +Long userId
-        +String identityKey
+        +String email
         +Date verifiedAt
+    }
+    class PasswordCredential {
+        +Long userId
+        +String passwordHash
+        +Date createdAt
     }
     class UserProfile {
         +Long userId
@@ -33,7 +38,8 @@ classDiagram
         EXPIRED
     }
 
-    UserAccount "1" -- "1" CampusIdentityBinding : 绑定校内身份
+    UserAccount "1" -- "1" EmailAccountBinding : 绑定已验证QQ邮箱
+    UserAccount "1" -- "1" PasswordCredential : 拥有登录凭证
     UserAccount "1" -- "1" UserProfile : 拥有资料
     UserAccount "1" -- "*" AuthSession : 建立会话
     AuthSession ..> SessionStatus : 会话状态

@@ -6,8 +6,9 @@ stateDiagram-v2
 
     [*] --> Unopened
     Unopened --> Unopened : 未确认规则，拒绝开通
-    Unopened --> Verifying : 已确认规则并提交身份输入
-    Verifying --> Unopened : 身份校验失败或输入无效
-    Verifying --> Opened : 校验通过并完成事务
-    Verifying --> Opened : 已存在相同身份绑定，返回既有账号
-    Opened --> Opened : 相同身份再次提交，返回既有账号
+    Unopened --> Unopened : 非@qq.com邮箱或验证码发送失败
+    Unopened --> Verifying : 已确认规则并提交QQ邮箱和验证码
+    Verifying --> Unopened : 验证码校验失败或输入无效
+    Verifying --> Opened : 校验通过，生成密码并完成事务
+    Verifying --> Opened : 邮箱唯一冲突，回查既有账号
+    Opened --> Opened : 相同邮箱再次提交，返回账号已存在
