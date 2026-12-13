@@ -1,0 +1,31 @@
+digraph architecture {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, ranksep=0.52, nodesep=0.52, fontname="Microsoft YaHei"]
+  node [shape=box, style="rounded,filled", color="#8ea4ba", fillcolor="#f0f5fa", fontcolor="#142f47", fontname="Microsoft YaHei", margin="0.35,0.14"]
+  edge [color="#60768b", fontcolor="#27557d", fontname="Microsoft YaHei", fontsize=10, arrowsize=0.7]
+
+  browser [label="校园社区 Web 前端"]
+  db [shape=cylinder, label="关系型数据库"]
+  subgraph cluster_app {
+    label="校园社区后端 · 分层模块化单体"
+    style=rounded
+    color="#adc0d0"
+    margin=22
+    http [label="HTTP 控制层\n路由、会话与错误映射"]
+    repo [label="数据访问层\n各模块封装所属表"]
+    m1 [label="M1 访问与账号"]
+    m2 [label="M2 帖子浏览与发布", fillcolor="#dbeeff", color="#2f75af", penwidth=1.4]
+    m3 [label="M3 帖子互动与收藏", fillcolor="#dbeeff", color="#2f75af", penwidth=1.4]
+    m4 [label="M4 社区治理与匿名交流"]
+    others [label="M5 私信 · M6 站内通知\nM7 跑腿任务 · M8 虚拟宠物"]
+    {rank=same; m1; m2; m3; m4; others}
+    http -> {m1 m2 m3 m4 others} [color="#9babb9"]
+    {m1 m2 m3 m4 others} -> repo [color="#9babb9"]
+    m1 -> m2 -> m3 -> m4 -> others [style=invis, weight=100]
+    m2:s -> m3:s [label="评论、计数及本人互动", color="#3074a8", constraint=false]
+    m3:n -> m2:n [label="父帖状态与写锁", color="#3074a8", constraint=false]
+    m4:n -> m2:n [label="下架帖子", constraint=false]
+    m4:s -> m3:s [label="隐藏评论", constraint=false]
+  }
+  browser -> http [label="HTTPS / JSON"]
+  repo -> db
+}

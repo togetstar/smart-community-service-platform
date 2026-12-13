@@ -1,0 +1,27 @@
+digraph database {
+  graph [rankdir=TB, bgcolor="white", pad=0.22, ranksep=0.62, nodesep=0.4]
+  node [shape=Mrecord, style=filled, fillcolor="#eef5fb", color="#8ba2b8", fontcolor="#17324a", fontname="Microsoft YaHei", fontsize=12, margin="0.34,0.12"]
+  edge [dir=both, arrowtail=teetee, arrowhead=crowodot, color="#60768b", fontcolor="#355573", fontname="Microsoft YaHei", fontsize=10, arrowsize=0.58]
+
+  UserAccount [label="{UserAccount · M1|id [PK]\l}"]
+  Board [label="{Board · M2|id [PK]\lname\lstatus\lsort_order\l}"]
+  Post [label="{Post · M2|id [PK]\lboard_id [FK]\lauthor_id [FK]\ltitle\lbody\lstatus\lcomments_enabled\lis_anonymous\lanonymous_alias\lpublished_at\lupdated_at\lremoved_by [FK]\lremoved_at\lremove_reason\l}"]
+  PostSubmission [label="{PostSubmission · M2|author_id [PK, FK]\lidempotency_key [PK]\lpayload_hash\lpost_id [FK, UK]\l}"]
+  PostLike [label="{PostLike · M3|post_id [PK, FK]\luser_id [PK, FK]\lcreated_at\l}"]
+  Comment [label="{Comment · M3|id [PK]\lpost_id [FK]\lauthor_id [FK]\lbody\lstatus\lcreated_at\lremoved_by [FK]\lremoved_at\lremove_reason\l}"]
+  Favorite [label="{Favorite · M3|id [PK]\lpost_id [FK]\luser_id [FK]\lcreated_at\lUK (post_id, user_id)\l}"]
+
+  {rank=same; UserAccount; Board}
+  {rank=same; Favorite; PostLike; Comment; PostSubmission}
+  Board -> Post [label="板块归属", style=dashed]
+  UserAccount -> Post [label="真实作者", style=dashed]
+  UserAccount -> Post [arrowtail=teeodot, color="#a1b0bf", style=dashed, constraint=false]
+  UserAccount -> Comment [label="评论作者", style=dashed]
+  UserAccount -> Comment [arrowtail=teeodot, color="#a1b0bf", style=dashed, constraint=false]
+  UserAccount -> Favorite [label="收藏", style=dashed]
+  UserAccount -> PostLike [label="点赞"]
+  Post -> Favorite [label="被收藏", style=dashed]
+  Post -> Comment [label="评论归属", style=dashed]
+  Post -> PostLike [label="获赞"]
+  Post -> PostSubmission [label="成功提交", arrowhead=teetee, style=dashed]
+}
