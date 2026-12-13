@@ -1,0 +1,27 @@
+digraph deployment {
+  graph [rankdir=TB, bgcolor="white", pad=0.26, ranksep=0.64, nodesep=0.6, fontname="Microsoft YaHei"]
+  node [shape=box, style="rounded,filled", color="#88a4ba", fillcolor="#eef5fb", fontcolor="#18354b", fontname="Microsoft YaHei", margin="0.42,0.16"]
+  edge [color="#60768b", fontcolor="#355573", fontname="Microsoft YaHei", fontsize=10, arrowsize=0.7]
+
+  client [label="客户端 · 电脑浏览器\n访问社区 Web 页面"]
+  subgraph cluster_server {
+    label="应用服务器（教学环境提案）"
+    style=rounded
+    color="#a8bac9"
+    margin=20
+    ingress [label="公网入口\n静态 Web 资源与反向代理"]
+    app [label="应用进程 · M1–M8\nM2/M3 与账号、治理在进程内联调", fillcolor="#dceefd", color="#2f75af"]
+    ingress -> app [label="本机回环 / HTTP"]
+  }
+  subgraph cluster_data {
+    label="数据网段 · 仅应用主机可达"
+    style=rounded
+    color="#a8bac9"
+    margin=20
+    store [shape=cylinder, label="数据库服务器\n关系库"]
+    backup [label="受限备份存储"]
+    store -> backup [label="计划备份", style=dashed]
+  }
+  client -> ingress [label="HTTPS 443"]
+  app -> store [label="私网 / 数据库协议"]
+}
