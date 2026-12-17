@@ -1,0 +1,28 @@
+sequenceDiagram
+    %% UC-40 提交完成
+    autonumber
+    actor FE as 接单人前端
+    participant Auth as 鉴权
+    participant S as TaskService
+    participant DB as 数据库
+    participant N as 通知模块D
+    FE->>Auth: POST /errands/{id}/submit-completion
+    Auth->>S: 会话有效，传当前用户
+    S->>DB: 开启事务，先锁任务再锁关联申请
+    alt 当前用户不是接单人
+        S->>DB: 回滚
+        S-->>FE: 403 无权操作
+    else 任务状态不是 ACCEPTED
+        S->>DB: 回滚
+        S-->>FE: 409 返回当前状态
+    else 存在未到期的待答复申请
+        S->>DB: 回滚
+        S-->>FE: 409 先处理取消申请
+    else 允许推进
+        S->>DB: 将到期的待答复申请标记为超时并记录事件
+        S->>S: submitCompletion(currentUserId)
+        S->>DB: 更新为 AWAITING_CONFIRMATION，记录 submittedAt
+        S->>DB: 版本加一，保存 completion_submitted 事件并提交
+        S-->>FE: 200 返回新状态
+        S->>N: 提交后通知发布者
+    end
