@@ -1,0 +1,21 @@
+sequenceDiagram
+    %% UC-34 浏览与筛选任务
+    autonumber
+    actor FE as 用户前端
+    participant Auth as 鉴权
+    participant S as TaskQueryService
+    participant DB as 数据库
+    FE->>Auth: GET /errands
+    alt 未登录或会话失效
+        Auth-->>FE: 401
+    else 会话有效
+        Auth->>S: list(currentUserId, filters)
+        S->>S: 校验筛选值与分页，限制页大小
+        alt 默认浏览
+            S->>DB: 查询待接单且未到截止时间的任务
+        else 显式筛选
+            S->>DB: 按状态和报酬范围分页查询，计算有效状态
+        end
+        DB-->>S: 返回概要、报酬和有效状态
+        S-->>FE: 200 公开列表，过期任务不可接取
+    end
