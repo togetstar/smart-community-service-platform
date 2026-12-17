@@ -1,0 +1,36 @@
+sequenceDiagram
+    %% UC-35 发布任务
+    autonumber
+    actor FE as 发布者前端
+    participant Auth as 鉴权
+    participant S as TaskService
+    participant DB as 数据库
+    FE->>FE: 保留填写内容，为本次提交生成稳定requestKey
+    FE->>Auth: POST /errands，requestKey及内容
+    Auth->>S: 校验会话与任务发布权限后传currentUserId
+    S->>S: 校验结构、内容、正数金额精度，计算请求摘要
+    S->>DB: BEGIN，争用用户和操作及requestKey唯一键
+    alt 已有成功回执且摘要相同
+        DB-->>S: 已保存的taskId
+        S->>DB: 结束只读事务
+        S-->>FE: 200 原taskId及当前状态，duplicate=true
+    else 相同键但内容不同
+        S->>DB: ROLLBACK
+        S-->>FE: 409 IDEMPOTENCY_KEY_REUSED
+    else 首次提交获得唯一键
+        S->>DB: 以数据库当前时间校验截止时间仍在未来
+        alt 校验通过
+            S->>DB: INSERT任务OPEN及成功回执，COMMIT
+            S-->>FE: 201 taskId及OPEN
+        else 截止时间无效或任一写入失败
+            S->>DB: ROLLBACK，任务及回执一起撤销
+            S-->>FE: 400 校验提示或失败结果
+        end
+    end
+    Note over FE,DB: 并发唯一冲突等待获胜事务完成，再开启新事务读取回执
+    alt 响应中断或网络失败
+        FE->>FE: 保留表单与原requestKey，提示结果未确认
+        FE->>Auth: 恢复网络后以相同键及内容重试
+    else 收到明确成功结果
+        FE->>FE: 展示已保存任务，结束本次提交
+    end
