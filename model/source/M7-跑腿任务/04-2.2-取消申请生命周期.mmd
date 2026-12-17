@@ -1,0 +1,20 @@
+stateDiagram-v2
+    state "待答复 PENDING" as Pending
+    state "已同意 APPROVED" as Approved
+    state "已拒绝 REJECTED" as Rejected
+    state "已撤回 WITHDRAWN" as Withdrawn
+    state "已超时 TIMED_OUT" as TimedOut
+    state "已关闭 CLOSED" as Closed
+    [*] --> Pending : 任务已接单或待确认，参与者发起
+    Pending --> Approved : 对方在期限内同意
+    Pending --> Rejected : 对方在期限内拒绝
+    Pending --> Withdrawn : 申请人在期限内撤回
+    Pending --> TimedOut : 到达答复期限
+    Pending --> Closed : 期限内授权处置结案
+    note left of Approved
+        同一事务取消任务
+    end note
+    note right of TimedOut
+        拒绝、撤回或超时均保留原进度
+        解除暂停，允许继续完成
+    end note
