@@ -1,0 +1,49 @@
+sequenceDiagram
+    %% UC-38 取消任务
+    autonumber
+    actor FE as 任务参与者前端
+    participant Auth as 鉴权
+    participant S as CancellationService
+    participant DB as 数据库
+    participant N as 通知模块D
+    FE->>Auth: POST /errands/{id}/cancellations，填写理由
+    Auth->>S: 会话有效，传currentUserId
+    S->>DB: BEGIN，锁定任务行，核对参与者和状态，标记已超时申请并记录事件
+    alt 非参与者、已终态或理由无效
+        S->>DB: ROLLBACK
+        S-->>FE: 403、409或400，不更改任务
+    else OPEN且当前用户为发布者且未过期
+        S->>DB: 更新CANCELLED，version加1，COMMIT
+        S-->>FE: 200 已取消
+    else 已有有效申请
+        S->>DB: 结束事务，不重复生成申请或事件
+        S-->>FE: 返回原申请或提示先答复
+    else ACCEPTED或AWAITING_CONFIRMATION
+        S->>DB: 没有PENDING时创建申请，写入答复人和期限
+        S->>DB: 仅新建时保存cancellation_requested事件，COMMIT
+        S-->>FE: 200或201 申请结果，任务仍为原状态
+        S->>N: 提交后通知指定答复人
+    end
+    opt 存在取消申请
+        FE->>Auth: 提交答复或撤回申请
+        Auth->>S: 传当前用户、任务号、申请号和操作
+        S->>DB: 先锁任务再锁申请，检查归属及操作权限
+        alt 越权、申请已结束或任务已终结
+            S->>DB: 回滚，不覆盖已有结果
+            S-->>FE: 拒绝操作或返回已有决定
+        else 仍为待答复
+            alt 已达期限
+                S->>DB: 仅标记 TIMED_OUT
+            else 申请人撤回
+                S->>DB: 仅标记 WITHDRAWN
+            else 指定答复人拒绝
+                S->>DB: 仅标记 REJECTED
+            else 指定答复人同意
+                S->>DB: 申请 APPROVED，任务 CANCELLED，版本加一
+            end
+            S->>DB: 记录结果与事件，一起提交
+            S-->>FE: 返回申请结果与任务进度
+            S->>N: 提交后按结果通知相关参与者
+        end
+    end
+    Note over S,DB: 到期检查也在完成操作和定时清理时执行，无需等待答复
