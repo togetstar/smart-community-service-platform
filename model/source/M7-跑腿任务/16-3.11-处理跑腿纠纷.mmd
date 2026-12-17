@@ -1,0 +1,32 @@
+sequenceDiagram
+    %% UC-42 处理跑腿纠纷
+    autonumber
+    actor FE as 管理员前端
+    participant Auth as 鉴权
+    participant S as DisputeService
+    participant DB as 数据库
+    participant D as 审计与通知模块D
+    FE->>Auth: POST /admin/errand-disputes/{id}/resolution
+    Auth->>Auth: 实时校验errand:dispute:handle
+    alt 未登录或权限不足
+        Auth-->>FE: 401或403，不调用处理服务
+    else 授权通过
+        Auth->>S: resolve(adminId, opinion, action, reason, expectedVersion)
+        S->>DB: BEGIN，依次锁任务、关联申请和纠纷，读取最新状态与版本
+        S->>S: 校验待处理状态与意见，调整另验权限、理由和发布者确认依据
+        alt 版本过时、调整非法或输入无效
+            S->>DB: ROLLBACK
+            S-->>FE: 409、403或400，不写成功记录
+        else 全部有效
+            S->>DB: 保存业务处理记录，纠纷设为RESOLVED
+            opt 获准从待确认调整至已完成
+                S->>DB: 更新任务及时间、version加1；区分超时与关闭，保存原因
+            end
+            S->>D: 同事务追加ERRAND_DISPUTE_RESOLVED审计
+            D->>DB: 写入操作者、时间、目标、意见摘要及调整理由
+            S->>DB: 保存dispute_resolved事件，COMMIT
+            S-->>FE: 200 处理结果
+            S->>D: 提交后投递事件，通知双方参与者
+        end
+    end
+    Note over S,D: 审计或任一写入失败时全部回滚，不投递事件
