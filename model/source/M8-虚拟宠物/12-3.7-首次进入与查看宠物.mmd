@@ -1,0 +1,24 @@
+sequenceDiagram
+    %% UC-43 首次进入与查看宠物
+    autonumber
+    actor FE as 用户前端
+    participant Auth as 鉴权
+    participant S as PetService
+    participant DB as 数据库
+    FE->>Auth: POST /me/pet/ensure，首次进入宠物页
+    Auth->>S: 会话有效，传currentUserId
+    S->>DB: BEGIN，读取不可变的初始成长规则版本
+    S->>DB: INSERT宠物，userId唯一，growthValue为0
+    alt 新建成功
+        S->>DB: COMMIT
+    else 已存在或并发唯一冲突
+        S->>DB: ROLLBACK，在新事务按userId回查已有宠物
+        DB-->>S: 同一个已保存宠物
+    end
+    S->>S: 按宠物规则版本和成长值计算阶段
+    S-->>FE: 200或201 本人宠物、成长值、阶段及规则
+    FE->>Auth: GET /me/pet，后续查看或刷新
+    Auth->>S: 会话有效，传currentUserId
+    S->>DB: 按当前用户读取宠物与对应规则
+    DB-->>S: 已保存数据
+    S-->>FE: 200 当前成长展示；尚未初始化则404并引导初始化
