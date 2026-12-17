@@ -1,0 +1,26 @@
+sequenceDiagram
+    %% UC-37 查看我的任务
+    autonumber
+    actor FE as 用户前端
+    participant Auth as 鉴权
+    participant S as TaskQueryService
+    participant DB as 数据库
+    FE->>Auth: GET /me/errands，指定发布或接取视角
+    Auth->>S: 会话有效，传当前用户和视角
+    S->>DB: 强制发布者或接单人为本人，包含历史任务
+    DB-->>S: 本人任务及有效状态
+    S-->>FE: 200 返回摘要，排除私人字段
+    opt 单独查看交接信息
+        FE->>Auth: GET /errands/{id}/private-handover
+        Auth->>S: 会话有效后查询当前身份及任务
+        S->>DB: 查询任务参与关系
+        DB-->>S: 发布者、接单人
+        alt 当前用户是任务参与者
+            S->>DB: 读取私人交接信息
+            DB-->>S: 私人字段
+            S-->>FE: 200 私人交接信息
+        else 其他访问者
+            S-->>FE: 404，不返回私人字段
+        end
+        Note over Auth,S: 管理核查走独立管理接口，实时检查errand:private:read
+    end
