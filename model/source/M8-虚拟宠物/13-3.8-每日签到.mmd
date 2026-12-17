@@ -1,0 +1,35 @@
+sequenceDiagram
+    %% UC-44 每日签到
+    autonumber
+    actor FE as 用户前端
+    participant Auth as 鉴权
+    participant S as CheckInService
+    participant DB as 数据库
+    FE->>Auth: POST /me/pet/check-ins
+    Auth->>S: 会话有效，传currentUserId
+    S->>S: 服务端时钟按Asia/Shanghai确定businessDate
+    S->>DB: BEGIN，锁定本用户宠物行并读取固定规则版本
+    alt 尚无宠物
+        S->>DB: ROLLBACK
+        S-->>FE: 409 PET_NOT_INITIALIZED，引导进入宠物页
+    else 已有宠物
+        S->>DB: 查询此用户及businessDate的签到记录
+        alt 已签到
+            DB-->>S: 原签到记录及当前成长值
+            S->>DB: 结束事务，不增加成长值
+            S-->>FE: 200 duplicate=true及当前成长展示
+        else 未签到
+            S->>DB: INSERT记录，用户及businessDate唯一
+            S->>DB: UPDATE growthValue等于原值加本次growthDelta
+            alt 两项写入均成功
+                S->>S: 计算当前阶段并取得结果快照
+                S->>DB: COMMIT
+                S-->>FE: 201 签到结果、成长值、阶段及规则版本
+            else 唯一冲突或任一写入失败
+                S->>DB: ROLLBACK，两项写入全部撤销
+                S->>DB: 新事务回查当日记录及当前成长值
+                S-->>FE: 已有记录则200 duplicate=true，否则失败可重试
+            end
+        end
+    end
+    Note over S,DB: 同用户串行更新成长值，唯一约束兜底，刷新仍读已保存结果
