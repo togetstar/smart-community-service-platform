@@ -1,0 +1,37 @@
+erDiagram
+    %% Codex 依据 SRS v1.1 和分析模型 V2 起草全部图源，待人工评审。
+    UserAccount ||..o| Pet : "首次进入时创建"
+    GrowthRule ||..o{ Pet : "绑定版本"
+    GrowthRule ||--|{ GrowthStage : "定义阶段"
+    Pet ||..o{ CheckInRecord : "签到成长"
+    GrowthRule ||..o{ CheckInRecord : "奖励依据"
+    UserAccount {
+        bigint id PK
+    }
+    Pet {
+        bigint id PK
+        bigint user_id FK,UK
+        bigint growth_value
+        string rule_version FK
+        timestamp created_at
+    }
+    GrowthRule {
+        string version PK
+        bigint daily_growth
+        text description
+    }
+    GrowthStage {
+        string rule_version PK,FK
+        int stage_order PK
+        string name
+        bigint minimum_growth
+    }
+    CheckInRecord {
+        bigint id PK
+        bigint pet_id FK
+        bigint user_id FK "与业务日期联合唯一"
+        date business_date "北京时间"
+        bigint growth_delta
+        string rule_version FK
+        timestamp created_at
+    }
