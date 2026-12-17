@@ -1,0 +1,79 @@
+erDiagram
+    %% Codex 依据 SRS v1.1 和分析模型 V2 起草全部图源，待人工评审。
+    UserAccount ||..o{ ErrandTask : "发布"
+    UserAccount |o..o{ ErrandTask : "接单"
+    ErrandTask ||..|| SubmissionReceipt : "发布回执"
+    ErrandTask ||..o{ CancellationRequest : "取消历史"
+    ErrandTask ||..o{ TaskDispute : "纠纷历史"
+    TaskDispute ||..o| DisputeHandlingRecord : "结案"
+    ErrandTask ||..o{ ErrandEvent : "通知事件"
+    UserAccount {
+        bigint id PK
+    }
+    ErrandTask {
+        bigint id PK
+        bigint publisher_id FK
+        bigint acceptor_id FK "接单前为空"
+        string summary
+        text content
+        text private_handover
+        bigint reward_cents
+        timestamp deadline_at
+        string status
+        bigint version
+        timestamp created_at
+        timestamp accepted_at
+        timestamp submitted_at
+        timestamp completed_at
+        timestamp cancelled_at
+        timestamp expired_at
+    }
+    SubmissionReceipt {
+        bigint user_id PK,FK
+        string operation PK
+        string request_key PK
+        string payload_hash
+        bigint task_id FK,UK
+    }
+    CancellationRequest {
+        bigint id PK
+        bigint task_id FK
+        bigint requester_id FK
+        bigint responder_id FK
+        string reason
+        string status
+        timestamp created_at
+        timestamp expires_at
+        timestamp responded_at
+        bigint closed_by FK
+        timestamp closed_at
+        string close_reason
+    }
+    TaskDispute {
+        bigint id PK
+        bigint task_id FK
+        bigint submitter_id FK
+        text description
+        string status
+        timestamp created_at
+    }
+    DisputeHandlingRecord {
+        bigint id PK
+        bigint dispute_id FK,UK
+        bigint operator_id FK
+        text opinion
+        text reason
+        string confirmation_ref
+        string before_status
+        string after_status
+        timestamp handled_at
+    }
+    ErrandEvent {
+        bigint event_id PK
+        bigint task_id FK
+        string event_type
+        json payload
+        timestamp occurred_at
+        timestamp delivered_at
+        int attempts
+    }
