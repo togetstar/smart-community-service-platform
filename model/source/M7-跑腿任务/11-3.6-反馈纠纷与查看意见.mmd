@@ -1,0 +1,23 @@
+sequenceDiagram
+    %% UC-39 反馈纠纷与查看意见
+    autonumber
+    actor FE as 参与者前端
+    participant Auth as 鉴权
+    participant S as DisputeService
+    participant DB as 数据库
+    FE->>Auth: POST /errands/{id}/disputes，提交说明
+    Auth->>S: 会话有效，传当前用户
+    S->>DB: BEGIN，锁任务，检查参与关系及已有接单人
+    alt 非参与者、任务无接单人或说明无效
+        S->>DB: ROLLBACK
+        S-->>FE: 403或400
+    else 可提交
+        S->>DB: 没有待处理纠纷时创建PENDING，否则返回已有记录
+        S->>DB: COMMIT，任务状态保持不变
+        S-->>FE: 201 新纠纷或200 已有纠纷
+    end
+    FE->>Auth: GET /errands/{taskId}/disputes/{id}
+    Auth->>S: 会话有效，传currentUserId
+    S->>DB: 按taskId及纠纷id查询，并强制检查任务参与关系
+    DB-->>S: 有权时返回状态、意见及业务处理记录
+    S-->>FE: 200 本任务处理意见，或404 无权及不存在
