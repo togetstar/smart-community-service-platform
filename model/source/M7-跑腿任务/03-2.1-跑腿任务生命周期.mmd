@@ -1,0 +1,23 @@
+stateDiagram-v2
+    direction TB
+    state "待接单 OPEN" as Open
+    state "已接单 ACCEPTED" as Accepted
+    state "待确认 AWAITING_CONFIRMATION" as Awaiting
+    state "已完成 COMPLETED" as Completed
+    state "已取消 CANCELLED" as Cancelled
+    state "已过期 EXPIRED" as Expired
+    [*] --> Open : 有效发布并提交事务
+    Open --> Accepted : 非发布者且未过期，原子接单成功
+    Open --> Cancelled : 发布者直接取消且仍未过期
+    Open --> Expired : 服务端时间达到截止时间
+    Accepted --> Awaiting : 接单人提交完成且无有效取消申请
+    Awaiting --> Completed : 发布者确认或凭确认依据授权结案
+    Accepted --> Cancelled : 另一方同意取消
+    Awaiting --> Cancelled : 另一方同意取消
+    Completed --> [*]
+    Cancelled --> [*]
+    Expired --> [*]
+    note right of Accepted
+        有效取消申请暂停常规完成流程
+        已接单后不自动按接单截止时间终止
+    end note
