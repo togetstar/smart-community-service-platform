@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: "校园社区平台 M4 社区治理与匿名交流 API"
-  version: "0.1.0"
+  version: "0.6.0"
   description: "路径相对于部署时的后端 API 根路径。管理接口统一鉴权、权限点与错误码约定见 M4-API契约.md。"
 tags:
   - name: "M4 社区治理"
@@ -242,6 +242,64 @@ paths:
                 code: REPORT_ALREADY_HANDLED
                 message: "该举报已处理，请刷新列表"
   /admin/users/{id}/restrictions:
+    get:
+      tags:
+      - M4 管理
+      summary: 查看用户限制历史
+      operationId: adminListRestrictions
+      x-requirements:
+      - FR-20
+      - FR-22
+      - NFR-02
+      x-permission: account:limit
+      description: 实时校验 account:limit。
+      parameters:
+      - $ref: '#/components/parameters/ResourceId'
+      - in: query
+        name: type
+        schema:
+          $ref: '#/components/schemas/RestrictionType'
+      - in: query
+        name: status
+        schema:
+          $ref: '#/components/schemas/RestrictionStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 查看用户限制历史
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestrictionPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/AuthRequired'
+        '403':
+          $ref: '#/components/responses/PermissionDenied'
+        '404':
+          description: USER_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - code
+                - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - USER_UNAVAILABLE
+                  message:
+                    type: string
     post:
       tags: ["M4 管理"]
       summary: "设置账号发帖或评论限制"
@@ -422,10 +480,47 @@ paths:
                 code: POST_UNAVAILABLE
                 message: "帖子不存在或不可访问"
   /admin/boards:
+    get:
+      tags:
+      - M4 管理
+      summary: 查看板块，默认含停用项
+      operationId: adminListBoards
+      x-requirements:
+      - FR-21
+      - FR-22
+      - NFR-02
+      x-permission: board:manage
+      description: 实时校验 board:manage。
+      parameters:
+      - in: query
+        name: status
+        schema:
+          $ref: '#/components/schemas/BoardStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 查看板块，默认含停用项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBoardPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/AuthRequired'
+        '403':
+          $ref: '#/components/responses/PermissionDenied'
     post:
       tags: ["M4 管理"]
       summary: "新增话题板块（FR-21 提案，待 M2 评审）"
       operationId: adminCreateBoard
+      description: 同事务记录 BOARD_CREATE，目标为 BOARD，理由取请求中的 reason。
       x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
       requestBody:
         required: true
@@ -436,6 +531,7 @@ paths:
             example:
               name: "失物招领"
               sortOrder: 20
+              reason: "集中发布校园失物信息"
       responses:
         "201":
           description: "板块已创建"
@@ -461,6 +557,7 @@ paths:
       tags: ["M4 管理"]
       summary: "修改话题板块（FR-21 提案，待 M2 评审）"
       operationId: adminUpdateBoard
+      description: 同事务记录 BOARD_UPDATE，目标为 BOARD，理由取请求中的 reason。
       x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
       parameters:
         - $ref: "#/components/parameters/ResourceId"
@@ -472,6 +569,7 @@ paths:
               $ref: "#/components/schemas/BoardUpdateInput"
             example:
               sortOrder: 5
+              reason: "调整失物招领的展示顺序"
       responses:
         "200":
           description: "板块已更新"
@@ -509,9 +607,18 @@ paths:
       tags: ["M4 管理"]
       summary: "停用话题板块（FR-21 提案，待 M2 评审）"
       operationId: adminDisableBoard
+      description: 同事务记录 BOARD_DISABLE，目标为 BOARD，理由取请求中的 reason。
       x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
       parameters:
         - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardDisableInput"
+            example:
+              reason: "原板块已合并，保留历史帖子"
       responses:
         "200":
           description: "板块已停用"
@@ -553,6 +660,147 @@ paths:
               example:
                 code: BOARD_ALREADY_DISABLED
                 message: "该板块已停用"
+  /admin/users:
+    get:
+      tags:
+      - M4 管理
+      summary: 按账号 ID 和昵称选择限制对象
+      operationId: adminListUsers
+      x-requirements:
+      - FR-20
+      - FR-22
+      - NFR-02
+      x-permission: account:limit
+      description: 实时校验 account:limit。
+      parameters:
+      - in: query
+        name: userId
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: q
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 按账号 ID 和昵称选择限制对象
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/AuthRequired'
+        '403':
+          $ref: '#/components/responses/PermissionDenied'
+  /admin/reports/{id}:
+    get:
+      tags:
+      - M4 管理
+      summary: 查看单条举报及处理结果
+      operationId: adminGetReport
+      x-requirements:
+      - FR-19
+      - FR-22
+      - NFR-02
+      x-permission: report:handle
+      description: 实时校验 report:handle。
+      parameters:
+      - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: 查看单条举报及处理结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/AuthRequired'
+        '403':
+          $ref: '#/components/responses/PermissionDenied'
+        '404':
+          description: REPORT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - code
+                - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - REPORT_UNAVAILABLE
+                  message:
+                    type: string
+  /admin/audit-logs:
+    get:
+      tags:
+      - M4 管理
+      summary: 只读查询审计日志，不返回额外敏感字段
+      operationId: adminListAuditLogs
+      x-requirements:
+      - NFR-06
+      - FR-22
+      - NFR-02
+      x-permission: audit:read
+      description: 实时校验 audit:read。
+      parameters:
+      - in: query
+        name: operatorId
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: action
+        schema:
+          $ref: "#/components/schemas/AuditAction"
+      - in: query
+        name: targetType
+        schema:
+          $ref: "#/components/schemas/AuditTargetType"
+      - in: query
+        name: targetId
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 只读查询审计日志，不返回额外敏感字段
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/AuthRequired'
+        '403':
+          $ref: '#/components/responses/PermissionDenied'
 components:
   securitySchemes:
     sessionCookie:
@@ -965,11 +1213,26 @@ components:
               $ref: "#/components/schemas/Id"
             nickname:
               type: string
+    BoardReason:
+      type: string
+      minLength: 1
+      maxLength: 500
+      pattern: '\S'
+      description: 管理员填写的操作理由，与板块变更一起写入审计日志。
+    BoardDisableInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          $ref: "#/components/schemas/BoardReason"
     BoardCreateInput:
       type: object
       additionalProperties: false
-      required: [name, sortOrder]
+      required: [name, sortOrder, reason]
       properties:
+        reason:
+          $ref: "#/components/schemas/BoardReason"
         name:
           type: string
           minLength: 1
@@ -979,8 +1242,11 @@ components:
     BoardUpdateInput:
       type: object
       additionalProperties: false
-      minProperties: 1
+      required: [reason]
+      minProperties: 2
       properties:
+        reason:
+          $ref: "#/components/schemas/BoardReason"
         name:
           type: string
           minLength: 1
@@ -1007,3 +1273,167 @@ components:
       properties:
         boardId:
           $ref: "#/components/schemas/Id"
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required:
+      - userId
+      - nickname
+      properties:
+        userId:
+          $ref: '#/components/schemas/Id'
+        nickname:
+          type: string
+    AdminUserPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - pageSize
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    AdminRestriction:
+      type: object
+      additionalProperties: false
+      required:
+      - restrictionId
+      - type
+      - status
+      - reason
+      - startAt
+      - endAt
+      - createdAt
+      - revokedAt
+      properties:
+        restrictionId:
+          $ref: '#/components/schemas/Id'
+        type:
+          $ref: '#/components/schemas/RestrictionType'
+        status:
+          $ref: '#/components/schemas/RestrictionStatus'
+        reason:
+          type: string
+        startAt:
+          $ref: '#/components/schemas/UtcTime'
+        endAt:
+          anyOf:
+          - $ref: '#/components/schemas/UtcTime'
+          - type: 'null'
+        createdAt:
+          $ref: '#/components/schemas/UtcTime'
+        revokedAt:
+          anyOf:
+          - $ref: '#/components/schemas/UtcTime'
+          - type: 'null'
+    AdminRestrictionPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - pageSize
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRestriction'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    AdminBoardPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - pageSize
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBoardItem'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    AuditAction:
+      type: string
+      enum: [REPORT_UPHELD, REPORT_REJECTED, CONTENT_HIDE, ACCOUNT_LIMIT, ACCOUNT_UNLIMIT, TRACE_ANONYMOUS, BOARD_CREATE, BOARD_UPDATE, BOARD_DISABLE, ERRAND_DISPUTE_RESOLVED]
+    AuditTargetType:
+      type: string
+      enum: [REPORT, POST, COMMENT, USER, BOARD, ERRAND_DISPUTE]
+    AuditItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - operatorId
+      - action
+      - targetType
+      - targetId
+      - reason
+      - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        operatorId:
+          $ref: '#/components/schemas/Id'
+        action:
+          $ref: "#/components/schemas/AuditAction"
+        targetType:
+          $ref: "#/components/schemas/AuditTargetType"
+        targetId:
+          $ref: '#/components/schemas/Id'
+        reason:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/UtcTime'
+    AuditPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - pageSize
+      - hasNext
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditItem'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean

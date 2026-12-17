@@ -1,15 +1,16 @@
 # 校园社区平台 M2/M3 API 契约
 
-**第 14 周 · v0.1，待联调评审**  
-**配套材料**　[概要设计规约](概要设计规约.md) · [ADR-001 应用架构](ADR-001-应用架构.md)
+**第 14 周 · v0.6，待联调评审**
+
+**配套材料**　[数据库 ER 设计](M2_M3-数据库ER设计.md) · [概要设计规约](概要设计规约.md) · [ADR-001 应用架构](ADR-001-应用架构.md)
 
 ## 1. 公共约定
 
 - 以下路径相对于后端 API 根路径。含正文的请求使用 `Content-Type: application/json`。成功按表内字段返回 JSON，`204` 响应无正文。错误响应为 `{"code":"POST_UNAVAILABLE","message":"帖子不存在或不可访问"}`，客户端按 `code` 分支。
-- M2 的板块、列表、详情可匿名访问。详情仅在有有效会话时返回本人互动状态。本人管理、发帖、编辑、删除及互动变更需要有效 M1 会话。`userId` 和 `authorId` 由服务端取得，写请求禁止传入。会话传递方式由 M1 联调确认。
-- 拟在 HTTP 中把数据库整数 ID 表示为正十进制字符串，路径与查询中也采用相同表示。时间为 UTC ISO 8601 字符串。数量、页码及排序值使用 JSON 整数。
-- `Page<T>` 包含 `items: T[]`、`page: int`、`pageSize: int` 和 `hasNext: boolean`。拟定 `page=1`、`pageSize=20`，每页 1–50 条。详情使用同样取值范围的 `commentPage`、`commentPageSize`。页超出尾页时返回空数组和 `hasNext:false`。
-- 公开列表及本人列表按 `publishedAt DESC, id DESC` 排序。评论按 `createdAt ASC, id ASC`，收藏按 `createdAt DESC, id DESC` 排序。板块按 `sortOrder ASC, id ASC` 排序。
+- M2 的板块、列表、详情可匿名访问。详情仅在有有效会话时返回本人互动状态。本人管理、发帖、编辑、删除及互动变更需要有效 M1 会话。`userId` 和 `authorId` 由服务端取得，写请求禁止传入。采用 [M1 会话约定](M1_M5-API契约.md) 的 `community_session` Cookie，浏览器写请求检查 Origin，失败返回 `403 INVALID_ORIGIN`。
+- 在 HTTP 中把数据库整数 ID 表示为正十进制字符串，路径与查询中也采用相同表示。时间为 UTC ISO 8601 字符串。数量、页码及排序值使用 JSON 整数。
+- `Page<T>` 包含 `items: T[]`、`page: int`、`pageSize: int` 和 `hasNext: boolean`。默认 `page=1`、`pageSize=20`，每页 1–50 条。详情使用同样取值范围的 `commentPage`、`commentPageSize`。页超出尾页时返回空数组和 `hasNext:false`。
+- 公开列表及本人列表按 `publishedAt DESC, id DESC` 排序。评论按 `createdAt ASC, id ASC`，收藏按 `createdAt DESC, postId DESC` 排序。板块按 `sortOrder ASC, id ASC` 排序。
 - 拟定字符上限为查询词 100、标题 120、帖子正文 10000、评论正文 2000。标题和查询词以去除首尾空白后的值处理。正文保留原值，纯空白正文按空处理。非预期 JSON 字段、非法类型及越界输入均返回 `400 INVALID_INPUT`。
 
 - 详情、本人列表和本人收藏建议发出 `Cache-Control: private, no-store`，防止会话相关数据进入共享缓存。
@@ -19,12 +20,12 @@
 | 类型 | 字段 |
 | --- | --- |
 | `BoardItem` | `id`、`name`（字符串）、`sortOrder`（整数）。只列出启用板块。 |
-| `AuthorView` | `kind`（`NAMED` 或 `ANONYMOUS`）、`displayName`（公开名称或匿名标识）。匿名视图使用 M4 的投影规则。 |
+| `AuthorView` | `NAMED` 必须返回 `{kind,userId,displayName}`，可用 userId 作为联系申请的 recipientId。`ANONYMOUS` 仅返回 `{kind,displayName}`，省略 userId，禁止提供联系入口。列表、搜索、详情及收藏共用此规则。 |
 | `PostSummary` | `id`、`title`、`board`（`{id,name}`）、`publishedAt`、`author: AuthorView`、`likeCount`、`commentCount`。计数只针对可公开父帖。 |
-| `PostDetail` | `PostSummary` 的字段，加 `body`、`commentsEnabled`（布尔）、`comments: Page<CommentItem>`、`viewer`。有效会话的 `viewer` 为 `{liked, favorited}`，两个值均为布尔，无有效会话时为 `null`。 |
+| `PostDetail` | `PostSummary` 的字段，加 `body`、`commentsEnabled`（布尔）、`comments: Page<CommentItem>`、`viewer`。有效会话的 `viewer` 为 `{isAuthor, liked, favorited}`，三个值均为布尔。服务端比较会话用户与 Post.author_id 得出 isAuthor，匿名帖也适用。该值只控制界面显示，写操作仍校验归属和帖子状态。无有效会话时为 `null`。 |
 | `ManagedPost` | `id`、`title`、`board`（`{id,name}`）、`status`（`VISIBLE/HIDDEN/DELETED`）、`publishedAt`。 |
 | `CommentItem` | `id`、`body`、`author: AuthorView`、`createdAt`。评论作者使用 M1 的公开展示信息。 |
-| `FavoriteItem` | `id`（收藏记录 ID）、`postId`、`createdAt`（收藏时间）、`available`（布尔）、`post`。可见时 `post: PostSummary`，失效时 `post:null`。 |
+| `FavoriteItem` | `postId`、`createdAt`（收藏时间）、`available`（布尔）、`post`。可见时 `post: PostSummary`，失效时 `post:null`。 |
 
 ## 2. M2 板块与帖子
 
@@ -73,11 +74,11 @@
   "comments":{
     "items":[{
       "id":"501", "body":"周六八点开放。",
-      "author":{"kind":"NAMED","displayName":"小林"}, "createdAt":"2026-12-10T08:35:00Z"
+      "author":{"kind":"NAMED","userId":"42","displayName":"小林"}, "createdAt":"2026-12-10T08:35:00Z"
     }],
     "page":1, "pageSize":20, "hasNext":false
   },
-  "viewer":{"liked":true,"favorited":false}
+  "viewer":{"isAuthor":false,"liked":true,"favorited":false}
 }
 ```
 
@@ -127,8 +128,8 @@
 客户端每次开始一次新提交时生成一个键，拟使用 1–128 个 ASCII 字母、数字、连字符或下划线。网络超时或返回 `503 SUBMISSION_NOT_CONFIRMED` 后保留原草稿和键。变更内容后使用新键开始新提交。
 
 1. 服务端校验有效会话、请求结构和键格式。摘要按 UTF-8 JSON 的固定顺序数组 `[boardId, trim(title), body, isAnonymous]` 计算 SHA-256，其中 `isAnonymous` 省略按 `false` 处理。
-2. 按 `(authorId, idempotencyKey)` 查询成功记录。摘要相同直接回放 `200` 与原 `postId`，摘要不同返回 `409 IDEMPOTENCY_CONFLICT`。原帖子失效时仍可回放 ID，后续公开详情照常校验可见性。
-3. 无成功记录时检查当前发帖权限，再锁定板块复核启用状态。在同一事务中写帖子与成功记录。若命中幂等唯一约束，回滚本次写入，在新事务回查获胜记录并按摘要决定回放或冲突。
+2. 按 `(authorId, idempotencyKey)` 查询已发布的帖子。摘要相同直接回放 `200` 与原 `postId`，摘要不同返回 `409 IDEMPOTENCY_CONFLICT`。原帖子失效时仍可回放 ID，后续公开详情照常校验可见性。
+3. 没有匹配帖子时检查当前发帖权限，再锁定板块复核启用状态。将键与原始摘要随帖子一并插入。若命中幂等唯一约束，回滚本次写入，在新事务回查获胜记录并按摘要决定回放或冲突。
 
 ## 3. M3 互动及收藏
 
@@ -137,11 +138,11 @@
 | FR-13 | `PUT /posts/{id}/like` 或 `DELETE /posts/{id}/like`，无正文 | `200 {liked,likeCount}` | `401 AUTH_REQUIRED`、`404 POST_UNAVAILABLE` |
 | FR-15 | `PUT /posts/{id}/comment-setting`，JSON `{commentsEnabled: boolean}` | `200 {commentsEnabled}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`404 POST_UNAVAILABLE`、`409 POST_NOT_EDITABLE` |
 | FR-14 | `POST /posts/{id}/comments`，JSON `{body: string}` | `201 {comment: CommentItem,commentCount}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 COMMENTING_RESTRICTED`、`404 POST_UNAVAILABLE`、`409 COMMENTS_CLOSED` |
-| FR-16 | `DELETE /posts/{postId}/comments/{commentId}`，无正文 | 父帖可见为 `200 {commentCount}`，父帖失效为 `204` | `401 AUTH_REQUIRED`、`404 COMMENT_UNAVAILABLE` |
+| FR-16 | `DELETE /comments/{id}`，无正文 | 父帖可见为 `200 {commentCount}`，父帖失效为 `204` | `401 AUTH_REQUIRED`、`404 COMMENT_UNAVAILABLE` |
 | FR-23 | `PUT /posts/{id}/favorite` 或 `DELETE /posts/{id}/favorite`，无正文 | `200 {favorited}` | `401 AUTH_REQUIRED`，新增时父帖不可见为 `404 POST_UNAVAILABLE` |
 | FR-23 | `GET /me/favorites`，可选 `page`、`pageSize` | `200 Page<FavoriteItem>` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED` |
 
-点赞与收藏设置目标关系状态，重复新增只保留一条关系，重复取消仍成功。点赞操作只针对可见父帖，取消收藏也可操作失效帖。关评期间仍可读取和撤回已有评论，评论撤回的计数只包含可见评论。评论删除要求评论作者与父帖 ID 同时匹配。
+点赞与收藏设置目标关系状态，重复新增只保留一条关系，重复取消仍成功。点赞操作只针对可见父帖，取消收藏也可操作失效帖。关评期间仍可读取和撤回已有评论，评论撤回的计数只包含可见评论。删除路径的 id 是评论 ID。服务端按评论反查父帖，在父帖写锁内复核评论归属和状态，仅评论作者可以删除。
 
 ### 写请求与收藏列表示例
 
@@ -150,8 +151,8 @@
 | `PUT /posts/301/like` | 无 | `200 {"liked":true,"likeCount":3}` |
 | `DELETE /posts/301/like` | 无 | `200 {"liked":false,"likeCount":2}` |
 | `PUT /posts/301/comment-setting` | `{"commentsEnabled":false}` | `200 {"commentsEnabled":false}` |
-| `POST /posts/301/comments`（开评时） | `{"body":"周日也开放。"}` | `201 {"comment":{"id":"502","body":"周日也开放。","author":{"kind":"NAMED","displayName":"小林"},"createdAt":"2026-12-10T08:40:00Z"},"commentCount":2}` |
-| `DELETE /posts/301/comments/502` | 无 | 父帖可见为 `200 {"commentCount":1}`，父帖失效为 `204` |
+| `POST /posts/301/comments`（开评时） | `{"body":"周日也开放。"}` | `201 {"comment":{"id":"502","body":"周日也开放。","author":{"kind":"NAMED","userId":"42","displayName":"小林"},"createdAt":"2026-12-10T08:40:00Z"},"commentCount":2}` |
+| `DELETE /comments/502` | 无 | 父帖可见为 `200 {"commentCount":1}`，父帖失效为 `204` |
 | `PUT /posts/301/favorite` | 无 | `200 {"favorited":true}` |
 | `DELETE /posts/301/favorite` | 无 | `200 {"favorited":false}` |
 
@@ -159,7 +160,7 @@
 
 ```json
 {
-  "items":[{"id":"800","postId":"301","createdAt":"2026-12-10T08:42:00Z","available":false,"post":null}],
+  "items":[{"postId":"301","createdAt":"2026-12-10T08:42:00Z","available":false,"post":null}],
   "page":1, "pageSize":20, "hasNext":false
 }
 ```
@@ -173,7 +174,7 @@
 | 403 | `POSTING_RESTRICTED` / `COMMENTING_RESTRICTED` | 已登录但无相应发帖或评论权限。例：`当前账号不可发帖` |
 | 404 | `POST_UNAVAILABLE` | 公开父帖不存在、下架或删除时使用同一响应。本人管理操作遇到资源不存在或非本人时也使用此码。例：`帖子不存在或不可访问` |
 | 404 / 409 | `BOARD_UNAVAILABLE` | 查询指定板块使用 404，发布或迁板时使用 409。例：`所选板块不可用` |
-| 404 | `COMMENT_UNAVAILABLE` | 待撤回评论不存在、归属不同或父帖 ID 不匹配。例：`评论不存在或不可访问` |
+| 404 | `COMMENT_UNAVAILABLE` | 待撤回评论不存在或非本人所有。例：`评论不存在或不可访问` |
 | 409 | `POST_NOT_EDITABLE` | 本人帖子已失效，不能编辑或更新评论开关。例：`当前帖子状态不允许修改` |
 | 409 | `COMMENTS_CLOSED` | 发表评论前父帖仍可见但评论开关关闭。例：`该帖已关闭评论` |
 | 409 | `IDEMPOTENCY_CONFLICT` | 同一账号用已成功的键提交不同内容。例：`同一提交键已用于其他内容` |
@@ -190,14 +191,15 @@
 
 | 调用方 → 提供方 | 输入与输出 | 约束 |
 | --- | --- | --- |
-| M2/M3 → M1 会话与公开资料 | 会话 → `userId` 或无有效会话。账号 ID → 公开展示名。 | 普通作者只选取公开字段，写操作的操作者来自有效会话。 |
-| M2/M3 → M4 操作限制 | `(userId, POST/COMMENT)` → 当前是否受限。 | 发帖首次提交或新增评论时校验有效限制，成功发帖回放只要求身份有效。 |
+| M2/M3 → M1 会话与公开资料 | 会话 → `userId` 或无有效会话。账号 ID → 具名作者的 userId 与公开展示名。 | 普通作者只选取公开字段，写操作的操作者来自有效会话。 |
+| M2/M3 → M4 操作限制 | `RestrictionService.currentRestriction(userId, type)` → 有效限制对象（理由、startAt、endAt）或空，type 为 POST 或 COMMENT。 | 发帖首次提交或新增评论时校验有效限制，成功发帖回放只要求身份有效。 |
+| M3 → M6 评论通知 | 新增评论时按 [M6 契约](M6-API契约.md) 同事务写入 COMMENT 通知，接收人为帖主，目标为父帖。 | 使用评论 ID 去重，通知写入失败则评论一起回滚。 |
 | M2 → M3 互动查询 | `batchGetCounts(postIds)` → 每帖计数。`getVisibleComments(postId,page)` → 评论页。`hasLiked(userId,postId)` → 布尔。 | M2 先确认父帖公开，并在同一读取快照中取互动信息。 |
 | M3 → M2 帖子状态 | `lockPostForWrite(postId)` → 锁定的父帖状态、作者和开关。`batchGetPublicSummaries(postIds)` → 按 ID 索引的可见摘要。 | 管理状态由 M2 写入。M3 收藏列表把摘要缺失项映射为失效占位。 |
 | M3 → M2 评论开关写入（FR-15） | `setCommentsEnabledLocked(post, enabled)` 接收已锁定的父帖和布尔值，返回写入后的 `commentsEnabled`（布尔值）。 | M3 先校验有效会话，再用 `lockPostForWrite(postId)` 锁定父帖。父帖不存在或非本人时返回 `404 POST_UNAVAILABLE`，本人帖已失效时返回 `409 POST_NOT_EDITABLE`。校验通过后，M2 在同一事务中只更新该帖的 `comments_enabled`，已有评论继续按可见规则读取。 |
 | M2 → M3 收藏状态 | `hasFavorited(userId,postId)` → 布尔。 | 只查询 M3 所属收藏表。 |
 | M2 → M4 匿名展示 | `projectAnonymousAuthor(alias)` → `AuthorView`。 | 仅传入公开别名，投影不读取真实作者，也不回查公开详情。 |
-| M4 → M2/M3 处置服务 | `hidePost(postId,operatorId,reason)` / `hideComment(commentId,operatorId,reason)` → 处置结果。 | 处置由数据归属模块加锁和更新。M4 校验授权并负责审计。 |
-| M4 → M2 授权追溯 | `getRealAuthor(postId)` → 可追溯帖的内部作者 ID。 | 授权、理由和留痕沿用 M4 草稿。管理员接口字段及公开匿名标识规则由对应负责人确认。 |
+| M4 → M2/M3 处置服务 | `PostMutationService.hide(postId,operatorId,reason)` / `CommentModerationService.hide(commentId,operatorId,reason)` → 处置结果。 | 处置由数据归属模块加锁和更新。M4 校验授权并负责审计。 |
+| M4 → M2 授权追溯 | `PostService.getRealAuthor(postId)` → 可追溯帖的内部作者 ID。 | 授权、理由和留痕沿用 M4 草稿。管理员接口字段及公开匿名标识规则由对应负责人确认。 |
 
-FR-21 板块维护管理 API 由 M4 负责授权与审计，M2 提供实际板块写入服务。管理 API 路由待 M4 评审。停用操作须与发布、迁板使用同一板块写锁。
+FR-21 板块维护管理 API 由 M4 负责授权与审计，M2 提供实际板块写入服务。M4 调用 M2 的 `BoardAdminService.create/update/disable`，管理路由见 [M4 契约](M4-API契约.md)。停用操作须与发布、迁板使用同一板块写锁。

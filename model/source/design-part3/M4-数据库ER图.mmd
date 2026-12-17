@@ -1,4 +1,5 @@
 erDiagram
+    direction LR
     USER_ACCOUNT ||--o{ REPORT : submits
     USER_ACCOUNT |o--o{ REPORT : handles
     USER_ACCOUNT ||--o{ USER_RESTRICTION : restricted
@@ -20,7 +21,6 @@ erDiagram
         bigint target_id "polymorphic reference"
         varchar reason "SPAM or ABUSE or PORNOGRAPHY or INFRINGEMENT or OTHER"
         varchar detail "nullable"
-        varchar status "PENDING or UPHELD or REJECTED"
         varchar conclusion "nullable"
         varchar action "nullable; NONE or VIOLATION_CONFIRMED or CONTENT_REMOVED"
         bigint operator_id FK "nullable"
@@ -43,8 +43,8 @@ erDiagram
     ADMIN_AUDIT_LOG {
         bigint id PK
         bigint operator_id FK
-        varchar action "REPORT_UPHELD or REPORT_REJECTED or CONTENT_HIDE or ACCOUNT_LIMIT or ACCOUNT_UNLIMIT or TRACE_ANONYMOUS"
-        varchar target_type "REPORT or POST or COMMENT or USER"
+        varchar action "REPORT_UPHELD or REPORT_REJECTED or CONTENT_HIDE or ACCOUNT_LIMIT or ACCOUNT_UNLIMIT or TRACE_ANONYMOUS or BOARD_CREATE or BOARD_UPDATE or BOARD_DISABLE or ERRAND_DISPUTE_RESOLVED"
+        varchar target_type "REPORT or POST or COMMENT or USER or BOARD or ERRAND_DISPUTE"
         bigint target_id
         varchar reason
         text extra_json "nullable"

@@ -1,30 +1,18 @@
 erDiagram
-    USER_ACCOUNT ||--|| EMAIL_ACCOUNT_BINDING : has
-    USER_ACCOUNT ||--|| PASSWORD_CREDENTIAL : has
-    USER_ACCOUNT ||--|| USER_PROFILE : has
     USER_ACCOUNT ||--o{ AUTH_SESSION : opens
 
     USER_ACCOUNT {
         bigint id PK
         timestamp rules_confirmed_at
         timestamp opened_at
-    }
-    EMAIL_ACCOUNT_BINDING {
-        bigint user_id PK, FK
         varchar email UK
         timestamp verified_at
-    }
-    PASSWORD_CREDENTIAL {
-        bigint user_id PK, FK
         varchar password_hash
-        timestamp created_at
-    }
-    USER_PROFILE {
-        bigint user_id PK, FK
+        timestamp password_created_at
         varchar nickname
         varchar avatar_url "nullable"
         varchar bio
-        timestamp updated_at
+        timestamp profile_updated_at
     }
     AUTH_SESSION {
         bigint id PK

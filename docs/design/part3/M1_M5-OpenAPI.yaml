@@ -1,8 +1,8 @@
 openapi: "3.1.0"
 info:
   title: "校园社区平台 M1 和 M5 API"
-  version: "0.1.0"
-  description: "路径相对于部署时的后端 API 根路径。浏览器写请求须来自允许的前端来源。具体部署约定见 M1-M5-API契约.md。"
+  version: "0.6.0"
+  description: "路径相对于部署时的后端 API 根路径。浏览器写请求须来自允许的前端来源。具体部署约定见 M1_M5-API契约.md。"
 tags:
   - name: "M1 访问与账号"
   - name: "M5 私信"
@@ -290,6 +290,7 @@ paths:
                 id: "71"
                 requesterId: "42"
                 recipientId: "58"
+                peer: {"userId": "58", "nickname": "小陈", "avatarUrl": null}
                 status: PENDING
                 createdAt: "2026-12-17T08:00:00Z"
                 respondedAt: null
@@ -303,6 +304,7 @@ paths:
                 id: "71"
                 requesterId: "42"
                 recipientId: "58"
+                peer: {"userId": "58", "nickname": "小陈", "avatarUrl": null}
                 status: PENDING
                 createdAt: "2026-12-17T08:00:00Z"
                 respondedAt: null
@@ -355,6 +357,11 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
+        - name: requestId
+          in: query
+          description: 精确匹配本人参与的申请，与其他筛选条件取交集。无权或不存在返回空页。
+          schema:
+            $ref: "#/components/schemas/Id"
         - name: direction
           in: query
           schema:
@@ -382,6 +389,7 @@ paths:
                   - id: "71"
                     requesterId: "42"
                     recipientId: "58"
+                    peer: {"userId": "42", "nickname": "小林", "avatarUrl": null}
                     status: PENDING
                     createdAt: "2026-12-17T08:00:00Z"
                     respondedAt: null
@@ -404,7 +412,7 @@ paths:
         $ref: "#/components/requestBodies/ContactDecision"
       responses:
         "200":
-          description: "处理结果，同意时返回联系和会话 ID"
+          description: "处理结果，同意时返回联系关系 ID"
           content:
             application/json:
               schema:
@@ -414,11 +422,11 @@ paths:
                   id: "71"
                   requesterId: "42"
                   recipientId: "58"
+                  peer: {"userId": "42", "nickname": "小林", "avatarUrl": null}
                   status: ACCEPTED
                   createdAt: "2026-12-17T08:00:00Z"
                   respondedAt: "2026-12-17T08:01:00Z"
                 contactId: "82"
-                conversationId: "83"
         "400":
           $ref: "#/components/responses/InvalidInput"
         "401":
@@ -459,11 +467,11 @@ paths:
               example:
                 code: CONTACT_REQUEST_ALREADY_DECIDED
                 message: "申请已处理"
-  /me/conversations:
+  /me/contacts:
     get:
       tags: ["M5 私信"]
       summary: "查看本人会话"
-      operationId: listMyConversations
+      operationId: listMyContacts
       x-requirements: [FR-27, FR-28, NFR-01]
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -479,11 +487,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ConversationPage"
+                $ref: "#/components/schemas/ContactPage"
               example:
                 items:
-                  - id: "83"
-                    contactId: "82"
+                  - contactId: "82"
                     peer:
                       id: "58"
                       displayName: "小周"
@@ -497,7 +504,7 @@ paths:
           $ref: "#/components/responses/InvalidInput"
         "401":
           $ref: "#/components/responses/AuthRequired"
-  /conversations/{id}/messages:
+  /contacts/{id}/messages:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
     get:
@@ -523,7 +530,7 @@ paths:
               example:
                 items:
                   - id: "102"
-                    conversationId: "83"
+                    contactId: "82"
                     senderId: "42"
                     body: "你好"
                     sentAt: "2026-12-17T08:03:00Z"
@@ -545,11 +552,11 @@ paths:
                 properties:
                   code:
                     type: string
-                    enum: [CONVERSATION_UNAVAILABLE]
+                    enum: [CONTACT_UNAVAILABLE]
                   message:
                     type: string
               example:
-                code: CONVERSATION_UNAVAILABLE
+                code: CONTACT_UNAVAILABLE
                 message: "会话不存在或不可访问"
     post:
       tags: ["M5 私信"]
@@ -567,7 +574,7 @@ paths:
                 $ref: "#/components/schemas/PrivateMessage"
               example:
                 id: "102"
-                conversationId: "83"
+                contactId: "82"
                 senderId: "42"
                 body: "你好"
                 sentAt: "2026-12-17T08:03:00Z"
@@ -588,11 +595,11 @@ paths:
                 properties:
                   code:
                     type: string
-                    enum: [CONVERSATION_UNAVAILABLE]
+                    enum: [CONTACT_UNAVAILABLE]
                   message:
                     type: string
               example:
-                code: CONVERSATION_UNAVAILABLE
+                code: CONTACT_UNAVAILABLE
                 message: "会话不存在或不可访问"
         "409":
           description: "当前联系已终止"
@@ -671,6 +678,29 @@ paths:
               example:
                 code: CONTACT_ALREADY_TERMINATED
                 message: "联系已终止"
+  /me/permissions:
+    get:
+      tags:
+      - M1 访问与账号
+      summary: 查询本人有效权限
+      operationId: getMyPermissions
+      x-requirements:
+      - FR-22
+      - NFR-02
+      responses:
+        '200':
+          description: 查询本人有效权限
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPermissions'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '401':
+          $ref: '#/components/responses/AuthRequired'
 components:
   securitySchemes:
     sessionCookie:
@@ -970,13 +1000,29 @@ components:
     ContactRequestStatus:
       type: string
       enum: [PENDING, ACCEPTED, REJECTED]
+    RequestPeer:
+      type: object
+      additionalProperties: false
+      required: [userId, nickname, avatarUrl]
+      properties:
+        userId:
+          $ref: "#/components/schemas/Id"
+        nickname:
+          $ref: "#/components/schemas/Nickname"
+        avatarUrl:
+          anyOf:
+            - $ref: "#/components/schemas/AvatarUrl"
+            - type: "null"
     ContactRequest:
       type: object
       additionalProperties: false
-      required: [id, requesterId, recipientId, status, createdAt, respondedAt]
+      required: [id, requesterId, recipientId, status, createdAt, respondedAt, peer]
       properties:
         id:
           $ref: "#/components/schemas/Id"
+        peer:
+          description: 当前用户收到申请时为发起人，发出申请时为接收人。
+          $ref: "#/components/schemas/RequestPeer"
         requesterId:
           $ref: "#/components/schemas/Id"
         recipientId:
@@ -1000,15 +1046,11 @@ components:
     ContactDecisionResult:
       type: object
       additionalProperties: false
-      required: [request, contactId, conversationId]
+      required: [request, contactId]
       properties:
         request:
           $ref: "#/components/schemas/ContactRequest"
         contactId:
-          anyOf:
-            - $ref: "#/components/schemas/Id"
-            - type: "null"
-        conversationId:
           anyOf:
             - $ref: "#/components/schemas/Id"
             - type: "null"
@@ -1039,13 +1081,11 @@ components:
           $ref: "#/components/schemas/Id"
         displayName:
           $ref: "#/components/schemas/Nickname"
-    ConversationSummary:
+    ContactSummary:
       type: object
       additionalProperties: false
-      required: [id, contactId, peer, contactStatus, createdAt, lastMessageAt]
+      required: [contactId, peer, contactStatus, createdAt, lastMessageAt]
       properties:
-        id:
-          $ref: "#/components/schemas/Id"
         contactId:
           $ref: "#/components/schemas/Id"
         peer:
@@ -1059,7 +1099,7 @@ components:
           anyOf:
             - $ref: "#/components/schemas/UtcTime"
             - type: "null"
-    ConversationPage:
+    ContactPage:
       type: object
       additionalProperties: false
       required: [items, page, pageSize, hasNext]
@@ -1067,7 +1107,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/ConversationSummary"
+            $ref: "#/components/schemas/ContactSummary"
         page:
           type: integer
           minimum: 1
@@ -1090,11 +1130,11 @@ components:
     PrivateMessage:
       type: object
       additionalProperties: false
-      required: [id, conversationId, senderId, body, sentAt]
+      required: [id, contactId, senderId, body, sentAt]
       properties:
         id:
           $ref: "#/components/schemas/Id"
-        conversationId:
+        contactId:
           $ref: "#/components/schemas/Id"
         senderId:
           $ref: "#/components/schemas/Id"
@@ -1137,3 +1177,14 @@ components:
           $ref: "#/components/schemas/UtcTime"
         terminatedBy:
           $ref: "#/components/schemas/Id"
+    MyPermissions:
+      type: object
+      additionalProperties: false
+      required:
+      - permissions
+      properties:
+        permissions:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
