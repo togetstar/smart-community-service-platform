@@ -1,0 +1,15 @@
+stateDiagram-v2
+    state "尚未初始化" as Absent
+    state "当前成长阶段" as Current
+    state "按规则计算阶段" as Evaluate
+    state "展示新阶段" as Advanced
+    [*] --> Absent
+    Absent --> Current : 首次进入，唯一创建或读取已有宠物
+    Current --> Evaluate : 当日首次签到与成长值更新提交成功
+    Evaluate --> Current : 未跨越新阈值
+    Evaluate --> Advanced : 达到更高阶段的最低成长值
+    Advanced --> Current : 以新阶段继续成长
+    note right of Current
+        刷新、重复签到或写入失败时
+        保持已提交的成长值和阶段
+    end note
