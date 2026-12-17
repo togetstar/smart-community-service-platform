@@ -1,0 +1,1139 @@
+openapi: "3.1.0"
+info:
+  title: "校园社区平台 M1 和 M5 API"
+  version: "0.1.0"
+  description: "路径相对于部署时的后端 API 根路径。浏览器写请求须来自允许的前端来源。具体部署约定见 M1-M5-API契约.md。"
+tags:
+  - name: "M1 访问与账号"
+  - name: "M5 私信"
+security:
+  - sessionCookie: []
+paths:
+  /community-policy:
+    get:
+      tags: ["M1 访问与账号"]
+      summary: "查看社区规则和隐私说明"
+      operationId: getCommunityPolicy
+      x-requirements: [FR-01]
+      security: []
+      responses:
+        "200":
+          description: "规则及隐私说明"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPolicy"
+              example:
+                publicationRules: "请遵守发帖规范。"
+                reportingInstructions: "从可举报内容的菜单进入举报。"
+                profileUseNotice: "公开展示字段按社区规则使用。"
+  /account-verification-codes:
+    post:
+      tags: ["M1 访问与账号"]
+      summary: "请求 QQ 邮箱验证码"
+      operationId: sendVerificationCode
+      x-requirements: [FR-02]
+      security: []
+      requestBody:
+        $ref: "#/components/requestBodies/VerificationCodeRequest"
+      responses:
+        "202":
+          description: "邮件服务已受理发送请求"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationDelivery"
+              example:
+                status: ACCEPTED
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "429":
+          description: "请求过于频繁"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [VERIFICATION_RATE_LIMITED]
+                  message:
+                    type: string
+              example:
+                code: VERIFICATION_RATE_LIMITED
+                message: "请求过于频繁"
+        "503":
+          description: "暂时无法发送验证码"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [VERIFICATION_DELIVERY_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: VERIFICATION_DELIVERY_UNAVAILABLE
+                message: "暂时无法发送验证码"
+  /accounts:
+    post:
+      tags: ["M1 访问与账号"]
+      summary: "首次开通账号"
+      operationId: openAccount
+      x-requirements: [FR-01, FR-02, NFR-01]
+      security: []
+      requestBody:
+        $ref: "#/components/requestBodies/AccountOpening"
+      responses:
+        "201":
+          description: "已开通账号，初始密码仅随本次成功响应返回"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountOpened"
+              example:
+                userId: "42"
+                initialPassword: Example-7bD2-not-a-real-password
+        "400":
+          description: "输入、规则确认或验证码校验失败"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [INVALID_INPUT, RULES_CONFIRMATION_REQUIRED, VERIFICATION_CODE_INVALID]
+                  message:
+                    type: string
+              example:
+                code: INVALID_INPUT
+                message: "输入、规则确认或验证码校验失败"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "409":
+          description: "邮箱已开通账号"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [ACCOUNT_ALREADY_OPEN]
+                  message:
+                    type: string
+              example:
+                code: ACCOUNT_ALREADY_OPEN
+                message: "邮箱已开通账号"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/login:
+    post:
+      tags: ["M1 访问与账号"]
+      summary: "创建登录会话"
+      operationId: login
+      x-requirements: [FR-03, NFR-02]
+      security: []
+      requestBody:
+        $ref: "#/components/requestBodies/Login"
+      responses:
+        "200":
+          description: "已登录并设置会话 Cookie"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              schema:
+                type: string
+              example: "community_session=opaque-token; Path=/; Secure; HttpOnly; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+              example:
+                userId: "42"
+                expiresAt: "2026-12-17T16:00:00Z"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          description: "邮箱或密码错误"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [INVALID_CREDENTIALS]
+                  message:
+                    type: string
+              example:
+                code: INVALID_CREDENTIALS
+                message: "邮箱或密码错误"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+  /auth/logout:
+    post:
+      tags: ["M1 访问与账号"]
+      summary: "结束当前浏览器会话"
+      operationId: logout
+      x-requirements: [FR-04, NFR-02]
+      security:
+        - sessionCookie: []
+        - {}
+      description: "允许对有效、缺失或已失效的会话执行退出。有效会话在服务端失效。浏览器客户端应清理本人页面状态。"
+      responses:
+        "204":
+          description: "会话已结束并清除 Cookie，包括会话已失效的重试"
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              example: "community_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+  /me/profile:
+    get:
+      tags: ["M1 访问与账号"]
+      summary: "查看本人资料"
+      operationId: getMyProfile
+      x-requirements: [FR-05, NFR-01]
+      responses:
+        "200":
+          description: "本人资料"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+              example:
+                userId: "42"
+                nickname: "小林"
+                avatarUrl: null
+                bio: ""
+                updatedAt: "2026-12-17T08:00:00Z"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+    patch:
+      tags: ["M1 访问与账号"]
+      summary: "修改本人资料"
+      operationId: updateMyProfile
+      x-requirements: [FR-05, NFR-01, NFR-02]
+      requestBody:
+        $ref: "#/components/requestBodies/ProfileUpdate"
+      responses:
+        "200":
+          description: "更新后的本人资料"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+              example:
+                userId: "42"
+                nickname: "小林"
+                avatarUrl: null
+                bio: ""
+                updatedAt: "2026-12-17T08:00:00Z"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+  /contact-requests:
+    post:
+      tags: ["M5 私信"]
+      summary: "发起联系申请"
+      operationId: requestContact
+      x-requirements: [FR-26, FR-29]
+      requestBody:
+        $ref: "#/components/requestBodies/ContactRequestInput"
+      responses:
+        "200":
+          description: "同一无序用户对已有待处理申请"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactRequest"
+              example:
+                id: "71"
+                requesterId: "42"
+                recipientId: "58"
+                status: PENDING
+                createdAt: "2026-12-17T08:00:00Z"
+                respondedAt: null
+        "201":
+          description: "新建待处理申请"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactRequest"
+              example:
+                id: "71"
+                requesterId: "42"
+                recipientId: "58"
+                status: PENDING
+                createdAt: "2026-12-17T08:00:00Z"
+                respondedAt: null
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "404":
+          description: "联系目标不可用"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_TARGET_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_TARGET_UNAVAILABLE
+                message: "联系目标不可用"
+        "409":
+          description: "已建立联系"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_ALREADY_ACTIVE]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_ALREADY_ACTIVE
+                message: "已建立联系"
+  /me/contact-requests:
+    get:
+      tags: ["M5 私信"]
+      summary: "查看本人收到或发出的申请"
+      operationId: listMyContactRequests
+      x-requirements: [FR-26, NFR-02]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [ALL, INCOMING, OUTGOING]
+            default: ALL
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ContactRequestStatus"
+      responses:
+        "200":
+          description: "本人申请分页"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactRequestPage"
+              example:
+                items:
+                  - id: "71"
+                    requesterId: "42"
+                    recipientId: "58"
+                    status: PENDING
+                    createdAt: "2026-12-17T08:00:00Z"
+                    respondedAt: null
+                page: 1
+                pageSize: 20
+                hasNext: false
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+  /contact-requests/{id}/decision:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    post:
+      tags: ["M5 私信"]
+      summary: "同意或拒绝收到的申请"
+      operationId: decideContactRequest
+      x-requirements: [FR-26, FR-28, NFR-02]
+      requestBody:
+        $ref: "#/components/requestBodies/ContactDecision"
+      responses:
+        "200":
+          description: "处理结果，同意时返回联系和会话 ID"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactDecisionResult"
+              example:
+                request:
+                  id: "71"
+                  requesterId: "42"
+                  recipientId: "58"
+                  status: ACCEPTED
+                  createdAt: "2026-12-17T08:00:00Z"
+                  respondedAt: "2026-12-17T08:01:00Z"
+                contactId: "82"
+                conversationId: "83"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "404":
+          description: "申请不存在或不可处理"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_REQUEST_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_REQUEST_UNAVAILABLE
+                message: "申请不存在或不可处理"
+        "409":
+          description: "申请已处理"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_REQUEST_ALREADY_DECIDED]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_REQUEST_ALREADY_DECIDED
+                message: "申请已处理"
+  /me/conversations:
+    get:
+      tags: ["M5 私信"]
+      summary: "查看本人会话"
+      operationId: listMyConversations
+      x-requirements: [FR-27, FR-28, NFR-01]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: "本人会话分页，包含已终止关系的会话"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationPage"
+              example:
+                items:
+                  - id: "83"
+                    contactId: "82"
+                    peer:
+                      id: "58"
+                      displayName: "小周"
+                    contactStatus: ACTIVE
+                    createdAt: "2026-12-17T08:01:00Z"
+                    lastMessageAt: "2026-12-17T08:03:00Z"
+                page: 1
+                pageSize: 20
+                hasNext: false
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+  /conversations/{id}/messages:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: ["M5 私信"]
+      summary: "查看会话消息"
+      operationId: listPrivateMessages
+      x-requirements: [FR-27, FR-28, NFR-01, NFR-02]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: "会话历史分页"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagePage"
+              example:
+                items:
+                  - id: "102"
+                    conversationId: "83"
+                    senderId: "42"
+                    body: "你好"
+                    sentAt: "2026-12-17T08:03:00Z"
+                page: 1
+                pageSize: 20
+                hasNext: false
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "404":
+          description: "会话不存在或不可访问"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONVERSATION_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: CONVERSATION_UNAVAILABLE
+                message: "会话不存在或不可访问"
+    post:
+      tags: ["M5 私信"]
+      summary: "发送私信"
+      operationId: sendPrivateMessage
+      x-requirements: [FR-27, FR-28, NFR-02]
+      requestBody:
+        $ref: "#/components/requestBodies/MessageInput"
+      responses:
+        "201":
+          description: "已发送消息"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateMessage"
+              example:
+                id: "102"
+                conversationId: "83"
+                senderId: "42"
+                body: "你好"
+                sentAt: "2026-12-17T08:03:00Z"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "404":
+          description: "会话不存在或不可访问"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONVERSATION_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: CONVERSATION_UNAVAILABLE
+                message: "会话不存在或不可访问"
+        "409":
+          description: "当前联系已终止"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_INACTIVE]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_INACTIVE
+                message: "当前联系已终止"
+  /contacts/{id}/terminate:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    post:
+      tags: ["M5 私信"]
+      summary: "终止私信联系"
+      operationId: terminateContact
+      x-requirements: [FR-28, NFR-02]
+      responses:
+        "200":
+          description: "联系已终止"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerminationResult"
+              example:
+                id: "82"
+                status: TERMINATED
+                terminatedAt: "2026-12-17T08:04:00Z"
+                terminatedBy: "42"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/InvalidOrigin"
+        "404":
+          description: "联系不存在或不可访问"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_UNAVAILABLE
+                message: "联系不存在或不可访问"
+        "409":
+          description: "联系已终止"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [CONTACT_ALREADY_TERMINATED]
+                  message:
+                    type: string
+              example:
+                code: CONTACT_ALREADY_TERMINATED
+                message: "联系已终止"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: community_session
+      description: "浏览器自动发送的 HttpOnly 会话 Cookie，由登录响应设置。"
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  requestBodies:
+    VerificationCodeRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VerificationCodeRequest"
+          example:
+            email: "12345678@qq.com"
+    AccountOpening:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AccountOpening"
+          example:
+            email: "12345678@qq.com"
+            verificationCode: "012345"
+            rulesConfirmed: true
+    Login:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Login"
+          example:
+            email: "12345678@qq.com"
+            password: Example-7bD2-not-a-real-password
+    ProfileUpdate:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ProfileUpdate"
+          example:
+            nickname: "小林"
+            avatarUrl: null
+    ContactRequestInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ContactRequestInput"
+          example:
+            recipientId: "58"
+    ContactDecision:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ContactDecision"
+          example:
+            decision: ACCEPT
+    MessageInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageInput"
+          example:
+            body: "你好"
+  responses:
+    InvalidInput:
+      description: "请求参数无效"
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                enum: [INVALID_INPUT]
+              message:
+                type: string
+          example:
+            code: INVALID_INPUT
+            message: "请求参数无效"
+    AuthRequired:
+      description: "请重新登录"
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                enum: [AUTH_REQUIRED]
+              message:
+                type: string
+          example:
+            code: AUTH_REQUIRED
+            message: "请重新登录"
+    InvalidOrigin:
+      description: "请求来源未获授权"
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                enum: [INVALID_ORIGIN]
+              message:
+                type: string
+          example:
+            code: INVALID_ORIGIN
+            message: "请求来源未获授权"
+    InternalError:
+      description: "服务暂时不可用"
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                enum: [INTERNAL_ERROR]
+              message:
+                type: string
+          example:
+            code: INTERNAL_ERROR
+            message: "服务暂时不可用"
+  schemas:
+    Id:
+      type: string
+      pattern: "^[1-9][0-9]*$"
+    UtcTime:
+      type: string
+      format: date-time
+      pattern: "Z$"
+    QqEmail:
+      type: string
+      format: email
+      maxLength: 254
+      pattern: "^[^@\\s]+@[qQ][qQ]\\.[cC][oO][mM]$"
+    CommunityPolicy:
+      type: object
+      additionalProperties: false
+      required: [publicationRules, reportingInstructions, profileUseNotice]
+      properties:
+        publicationRules:
+          type: string
+        reportingInstructions:
+          type: string
+        profileUseNotice:
+          type: string
+    VerificationCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          $ref: "#/components/schemas/QqEmail"
+    VerificationDelivery:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ACCEPTED]
+    AccountOpening:
+      type: object
+      additionalProperties: false
+      required: [email, verificationCode, rulesConfirmed]
+      properties:
+        email:
+          $ref: "#/components/schemas/QqEmail"
+        verificationCode:
+          type: string
+          pattern: "^[0-9]{6}$"
+        rulesConfirmed:
+          type: boolean
+          description: "开通成功要求为 true。false 返回 RULES_CONFIRMATION_REQUIRED。"
+    AccountOpened:
+      type: object
+      additionalProperties: false
+      required: [userId, initialPassword]
+      properties:
+        userId:
+          $ref: "#/components/schemas/Id"
+        initialPassword:
+          type: string
+          format: password
+          minLength: 1
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: "#/components/schemas/QqEmail"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: password
+          writeOnly: true
+    LoginResult:
+      type: object
+      additionalProperties: false
+      required: [userId, expiresAt]
+      properties:
+        userId:
+          $ref: "#/components/schemas/Id"
+        expiresAt:
+          $ref: "#/components/schemas/UtcTime"
+    Nickname:
+      type: string
+      minLength: 1
+      maxLength: 40
+      pattern: "\\S"
+    AvatarUrl:
+      type: string
+      minLength: 1
+      maxLength: 2048
+      format: uri
+      pattern: "^https://"
+    Biography:
+      type: string
+      minLength: 0
+      maxLength: 300
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [userId, nickname, avatarUrl, bio, updatedAt]
+      properties:
+        userId:
+          $ref: "#/components/schemas/Id"
+        nickname:
+          $ref: "#/components/schemas/Nickname"
+        avatarUrl:
+          anyOf:
+            - $ref: "#/components/schemas/AvatarUrl"
+            - type: "null"
+        bio:
+          $ref: "#/components/schemas/Biography"
+        updatedAt:
+          $ref: "#/components/schemas/UtcTime"
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nickname:
+          $ref: "#/components/schemas/Nickname"
+        avatarUrl:
+          anyOf:
+            - $ref: "#/components/schemas/AvatarUrl"
+            - type: "null"
+        bio:
+          $ref: "#/components/schemas/Biography"
+      minProperties: 1
+    ContactRequestInput:
+      type: object
+      additionalProperties: false
+      required: [recipientId]
+      properties:
+        recipientId:
+          $ref: "#/components/schemas/Id"
+    ContactRequestStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, REJECTED]
+    ContactRequest:
+      type: object
+      additionalProperties: false
+      required: [id, requesterId, recipientId, status, createdAt, respondedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        requesterId:
+          $ref: "#/components/schemas/Id"
+        recipientId:
+          $ref: "#/components/schemas/Id"
+        status:
+          $ref: "#/components/schemas/ContactRequestStatus"
+        createdAt:
+          $ref: "#/components/schemas/UtcTime"
+        respondedAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+    ContactDecision:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [ACCEPT, REJECT]
+    ContactDecisionResult:
+      type: object
+      additionalProperties: false
+      required: [request, contactId, conversationId]
+      properties:
+        request:
+          $ref: "#/components/schemas/ContactRequest"
+        contactId:
+          anyOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        conversationId:
+          anyOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+    ContactRequestPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, hasNext]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContactRequest"
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    ContactPeer:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        displayName:
+          $ref: "#/components/schemas/Nickname"
+    ConversationSummary:
+      type: object
+      additionalProperties: false
+      required: [id, contactId, peer, contactStatus, createdAt, lastMessageAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        contactId:
+          $ref: "#/components/schemas/Id"
+        peer:
+          $ref: "#/components/schemas/ContactPeer"
+        contactStatus:
+          type: string
+          enum: [ACTIVE, TERMINATED]
+        createdAt:
+          $ref: "#/components/schemas/UtcTime"
+        lastMessageAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+    ConversationPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, hasNext]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConversationSummary"
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    MessageInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: "\\S"
+    PrivateMessage:
+      type: object
+      additionalProperties: false
+      required: [id, conversationId, senderId, body, sentAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        conversationId:
+          $ref: "#/components/schemas/Id"
+        senderId:
+          $ref: "#/components/schemas/Id"
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: "\\S"
+        sentAt:
+          $ref: "#/components/schemas/UtcTime"
+    MessagePage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, hasNext]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivateMessage"
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        hasNext:
+          type: boolean
+    TerminationResult:
+      type: object
+      additionalProperties: false
+      required: [id, status, terminatedAt, terminatedBy]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: string
+          enum: [TERMINATED]
+        terminatedAt:
+          $ref: "#/components/schemas/UtcTime"
+        terminatedBy:
+          $ref: "#/components/schemas/Id"

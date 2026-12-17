@@ -1,0 +1,47 @@
+erDiagram
+    USER_ACCOUNT ||--|| EMAIL_ACCOUNT_BINDING : has
+    USER_ACCOUNT ||--|| PASSWORD_CREDENTIAL : has
+    USER_ACCOUNT ||--|| USER_PROFILE : has
+    USER_ACCOUNT ||--o{ AUTH_SESSION : opens
+
+    USER_ACCOUNT {
+        bigint id PK
+        timestamp rules_confirmed_at
+        timestamp opened_at
+    }
+    EMAIL_ACCOUNT_BINDING {
+        bigint user_id PK, FK
+        varchar email UK
+        timestamp verified_at
+    }
+    PASSWORD_CREDENTIAL {
+        bigint user_id PK, FK
+        varchar password_hash
+        timestamp created_at
+    }
+    USER_PROFILE {
+        bigint user_id PK, FK
+        varchar nickname
+        varchar avatar_url "nullable"
+        varchar bio
+        timestamp updated_at
+    }
+    AUTH_SESSION {
+        bigint id PK
+        bigint user_id FK
+        varchar token_digest UK
+        varchar status "ACTIVE or LOGGED_OUT or EXPIRED"
+        timestamp created_at
+        timestamp expires_at
+        timestamp invalidated_at "nullable"
+    }
+    EMAIL_VERIFICATION_CHALLENGE {
+        bigint id PK
+        varchar email "normalized QQ email"
+        varchar code_digest
+        varchar status "PENDING_DELIVERY or ACTIVE or REVOKED or CONSUMED"
+        integer failed_attempts
+        timestamp created_at
+        timestamp expires_at
+        timestamp consumed_at "nullable"
+    }
