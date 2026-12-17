@@ -1,0 +1,113 @@
+classDiagram
+    direction TB
+    class User {
+        +Long id
+        +String nickname
+    }
+    class ErrandTask {
+        +Long id
+        +Long publisherId
+        +Long acceptorId
+        +String summary
+        +String content
+        +String privateHandover
+        +Long rewardCents
+        +DateTime deadlineAt
+        +TaskStatus status
+        +Long version
+        +DateTime createdAt
+        +DateTime acceptedAt
+        +DateTime submittedAt
+        +DateTime completedAt
+        +DateTime cancelledAt
+        +DateTime expiredAt
+        +isExpired(now) Boolean
+        +accept(userId, now)
+        +submitCompletion(userId)
+        +confirmCompletion(userId)
+        +cancel()
+    }
+    class CancellationRequest {
+        +Long id
+        +Long taskId
+        +Long requesterId
+        +Long responderId
+        +String reason
+        +CancelStatus status
+        +DateTime createdAt
+        +DateTime respondedAt
+        +Long closedBy
+        +DateTime closedAt
+        +String closeReason
+        +DateTime expiresAt
+        +approve(responderId)
+        +reject(responderId)
+        +withdraw(requesterId)
+        +expire(now)
+        +close(operatorId, reason)
+    }
+    class TaskDispute {
+        +Long id
+        +Long taskId
+        +Long submitterId
+        +String description
+        +DisputeStatus status
+        +DateTime createdAt
+        +submit(userId, description)
+        +resolve(record)
+    }
+    class DisputeHandlingRecord {
+        +Long id
+        +Long disputeId
+        +Long operatorId
+        +String opinion
+        +String reason
+        +TaskStatus beforeStatus
+        +TaskStatus afterStatus
+        +DateTime handledAt
+        +hasStatusChange() Boolean
+    }
+    class SubmissionReceipt {
+        +Long userId
+        +String operation
+        +String requestKey
+        +String payloadHash
+        +Long taskId
+        +matches(payloadHash) Boolean
+    }
+    class TaskStatus {
+        <<enumeration>>
+        OPEN
+        ACCEPTED
+        AWAITING_CONFIRMATION
+        COMPLETED
+        CANCELLED
+        EXPIRED
+    }
+    class CancelStatus {
+        <<enumeration>>
+        PENDING
+        APPROVED
+        REJECTED
+        WITHDRAWN
+        TIMED_OUT
+        CLOSED
+    }
+    class DisputeStatus {
+        <<enumeration>>
+        PENDING
+        RESOLVED
+    }
+    User "1" -- "0..*" ErrandTask : 发布者
+    User "0..1" -- "0..*" ErrandTask : 接单人
+    ErrandTask "1" -- "0..*" CancellationRequest : 取消历史
+    User "1" -- "0..*" CancellationRequest : 发起者
+    CancellationRequest ..> User : 指定另一参与者答复
+    ErrandTask "1" -- "0..*" TaskDispute : 纠纷历史
+    User "1" -- "0..*" TaskDispute : 提交者
+    TaskDispute "1" -- "0..1" DisputeHandlingRecord : 结案记录
+    User "1" -- "0..*" DisputeHandlingRecord : 授权处理人
+    SubmissionReceipt "1" -- "1" ErrandTask : 本次发布结果
+    ErrandTask ..> TaskStatus : 状态
+    CancellationRequest ..> CancelStatus : 状态
+    TaskDispute ..> DisputeStatus : 独立状态
