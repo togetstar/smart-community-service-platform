@@ -1,0 +1,1009 @@
+openapi: "3.1.0"
+info:
+  title: "校园社区平台 M4 社区治理与匿名交流 API"
+  version: "0.1.0"
+  description: "路径相对于部署时的后端 API 根路径。管理接口统一鉴权、权限点与错误码约定见 M4-API契约.md。"
+tags:
+  - name: "M4 社区治理"
+    description: "学生侧举报、本人举报查询与当前限制查询接口。"
+  - name: "M4 管理"
+    description: "管理端举报处理、账号限制、匿名追溯与板块维护接口，统一鉴权。"
+security:
+  - sessionCookie: []
+paths:
+  /reports:
+    post:
+      tags: ["M4 社区治理"]
+      summary: "提交举报"
+      operationId: submitReport
+      x-requirements: [FR-17, NFR-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+            example:
+              targetType: POST
+              targetId: "301"
+              reason: OTHER
+              detail: "广告刷屏"
+      responses:
+        "201":
+          description: "新建待处理举报"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCreated"
+              example:
+                reportId: "901"
+        "200":
+          description: "同一举报人对同一目标已有待处理举报，返回已有记录"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCreated"
+              example:
+                reportId: "901"
+                duplicate: true
+        "400":
+          description: "参数无效、举报本人内容或目标不可举报（INVALID_INPUT、TARGET_SELF_REPORT_NOT_ALLOWED、TARGET_NOT_REPORTABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: TARGET_NOT_REPORTABLE
+                message: "该内容当前不可举报"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "404":
+          description: "举报目标不存在（TARGET_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: TARGET_UNAVAILABLE
+                message: "举报目标不存在"
+  /me/reports:
+    get:
+      tags: ["M4 社区治理"]
+      summary: "查看本人举报列表"
+      operationId: listMyReports
+      x-requirements: [FR-18, NFR-02]
+      parameters:
+        - $ref: "#/components/parameters/ReportStatusQuery"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: "本人举报分页"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyReportPage"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+  /me/reports/{id}:
+    get:
+      tags: ["M4 社区治理"]
+      summary: "查看本人单条举报及处理结果"
+      operationId: getMyReport
+      x-requirements: [FR-18, NFR-02]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: "本人举报详情"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyReport"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "404":
+          description: "举报记录不存在或不属于当前用户（REPORT_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: REPORT_UNAVAILABLE
+                message: "举报记录不存在或不可访问"
+  /me/restrictions/current:
+    get:
+      tags: ["M4 社区治理"]
+      summary: "查看本人当前生效的账号限制"
+      operationId: getMyCurrentRestrictions
+      x-requirements: [FR-20, NFR-02]
+      responses:
+        "200":
+          description: "当前有效限制列表，无有效限制时为空数组"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentRestrictions"
+              example:
+                items: []
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+  /admin/reports:
+    get:
+      tags: ["M4 管理"]
+      summary: "查询举报列表（管理核查）"
+      operationId: adminListReports
+      x-requirements: [FR-19, FR-22, NFR-02]
+      parameters:
+        - $ref: "#/components/parameters/AdminReportStatusQuery"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: "举报分页（含最小必要举报人标识，匿名帖不返回作者 ID）"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminReportPage"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+  /admin/reports/{id}/handle:
+    post:
+      tags: ["M4 管理"]
+      summary: "处理举报并视需要下架帖子或隐藏评论"
+      operationId: adminHandleReport
+      x-requirements: [FR-19, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandleReportInput"
+            example:
+              action: CONTENT_REMOVED
+              conclusion: "内容违规，予以下架"
+              reason: "核实为广告刷屏"
+      responses:
+        "200":
+          description: "处理结果"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HandleReportResult"
+              example:
+                reportId: "901"
+                status: UPHELD
+                action: CONTENT_REMOVED
+                processedAt: "2026-12-17T09:00:00Z"
+        "400":
+          description: "参数无效或处置动作非法（INVALID_INPUT）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: INVALID_INPUT
+                message: "请求参数不合法"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "举报记录不存在（REPORT_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: REPORT_UNAVAILABLE
+                message: "举报记录不存在或不可访问"
+        "409":
+          description: "举报已被处理（REPORT_ALREADY_HANDLED）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: REPORT_ALREADY_HANDLED
+                message: "该举报已处理，请刷新列表"
+  /admin/users/{id}/restrictions:
+    post:
+      tags: ["M4 管理"]
+      summary: "设置账号发帖或评论限制"
+      operationId: adminCreateRestriction
+      x-requirements: [FR-20, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestrictionInput"
+            example:
+              type: POST
+              reason: "多次发布广告"
+              endAt: "2026-12-24T00:00:00Z"
+      responses:
+        "201":
+          description: "限制记录已创建（startAt 不晚于当前时间时立即生效，否则自 startAt 起生效）"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RestrictionResult"
+              example:
+                restrictionId: "1201"
+                type: POST
+                status: ACTIVE
+                startAt: "2026-12-17T09:00:00Z"
+                endAt: "2026-12-24T00:00:00Z"
+        "400":
+          description: "参数无效，例如 endAt 不晚于 startAt（INVALID_INPUT）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: INVALID_INPUT
+                message: "请求参数不合法"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "被限制账号不存在（USER_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: USER_UNAVAILABLE
+                message: "账号不存在或不可访问"
+        "409":
+          description: "同用户同类型已有 ACTIVE 限制（含尚未到 startAt 的记录）（RESTRICTION_ALREADY_ACTIVE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: RESTRICTION_ALREADY_ACTIVE
+                message: "已存在同类型有效限制"
+  /admin/users/{id}/restrictions/{restrictionId}/revoke:
+    post:
+      tags: ["M4 管理"]
+      summary: "解除账号限制"
+      operationId: adminRevokeRestriction
+      x-requirements: [FR-20, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/RestrictionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeInput"
+            example:
+              reason: "申诉核实通过"
+      responses:
+        "200":
+          description: "限制已解除"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeResult"
+              example:
+                restrictionId: "1201"
+                status: REVOKED
+                revokedAt: "2026-12-18T02:00:00Z"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "限制记录不存在或不属于指定用户（RESTRICTION_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: RESTRICTION_UNAVAILABLE
+                message: "限制记录不存在或不可访问"
+        "409":
+          description: "限制已解除或已到期（RESTRICTION_NOT_ACTIVE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: RESTRICTION_NOT_ACTIVE
+                message: "该限制已解除或已到期"
+  /admin/posts/{id}/trace-anonymous:
+    post:
+      tags: ["M4 管理"]
+      summary: "按权限追溯匿名作者"
+      operationId: adminTraceAnonymousPost
+      x-requirements: [FR-25, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TraceInput"
+            example:
+              reason: "核查违规内容作者"
+      responses:
+        "200":
+          description: "最小化账号信息与审计记录号，仅本次管理响应可见"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TraceResult"
+              example:
+                auditId: "1501"
+                postId: "301"
+                author:
+                  userId: "58"
+                  nickname: "小林"
+        "400":
+          description: "参数无效或目标不是匿名帖（INVALID_INPUT、POST_NOT_ANONYMOUS）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: POST_NOT_ANONYMOUS
+                message: "该帖子不是匿名帖，无需追溯"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "帖子不存在（POST_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: POST_UNAVAILABLE
+                message: "帖子不存在或不可访问"
+  /admin/boards:
+    post:
+      tags: ["M4 管理"]
+      summary: "新增话题板块（FR-21 提案，待 M2 评审）"
+      operationId: adminCreateBoard
+      x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardCreateInput"
+            example:
+              name: "失物招领"
+              sortOrder: 20
+      responses:
+        "201":
+          description: "板块已创建"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardCreated"
+              example:
+                boardId: "15"
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+  /admin/boards/{id}:
+    patch:
+      tags: ["M4 管理"]
+      summary: "修改话题板块（FR-21 提案，待 M2 评审）"
+      operationId: adminUpdateBoard
+      x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardUpdateInput"
+            example:
+              sortOrder: 5
+      responses:
+        "200":
+          description: "板块已更新"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBoardItem"
+              example:
+                id: "15"
+                name: "失物招领"
+                status: ACTIVE
+                sortOrder: 5
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "板块不存在（BOARD_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: BOARD_UNAVAILABLE
+                message: "板块不存在或不可访问"
+  /admin/boards/{id}/disable:
+    post:
+      tags: ["M4 管理"]
+      summary: "停用话题板块（FR-21 提案，待 M2 评审）"
+      operationId: adminDisableBoard
+      x-requirements: [FR-21, FR-22, NFR-02, NFR-06]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: "板块已停用"
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: "private, no-store"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBoardItem"
+              example:
+                id: "15"
+                name: "失物招领"
+                status: DISABLED
+                sortOrder: 5
+        "400":
+          $ref: "#/components/responses/InvalidInput"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "404":
+          description: "板块不存在（BOARD_UNAVAILABLE）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: BOARD_UNAVAILABLE
+                message: "板块不存在或不可访问"
+        "409":
+          description: "板块已停用（BOARD_ALREADY_DISABLED）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: BOARD_ALREADY_DISABLED
+                message: "该板块已停用"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: community_session
+      description: "浏览器自动发送的 HttpOnly 会话 Cookie，由 M1 登录响应设置。"
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    RestrictionId:
+      name: restrictionId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    ReportStatusQuery:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/ReportStatus"
+    AdminReportStatusQuery:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/ReportStatus"
+        default: PENDING
+  responses:
+    InvalidInput:
+      description: "请求参数无效"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: INVALID_INPUT
+            message: "请求参数不合法"
+    AuthRequired:
+      description: "缺少有效会话"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: AUTH_REQUIRED
+            message: "请登录后重试"
+    PermissionDenied:
+      description: "缺少所需权限点或权限已被撤销，不返回管理数据"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: PERMISSION_DENIED
+            message: "无权执行该管理操作"
+  schemas:
+    Id:
+      type: string
+      pattern: "^[1-9][0-9]*$"
+    UtcTime:
+      type: string
+      format: date-time
+      pattern: "Z$"
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ReportTargetType:
+      type: string
+      enum: [POST, COMMENT]
+    ReportReason:
+      type: string
+      enum: [SPAM, ABUSE, PORNOGRAPHY, INFRINGEMENT, OTHER]
+    ReportStatus:
+      type: string
+      enum: [PENDING, UPHELD, REJECTED]
+    ReportAction:
+      type: string
+      enum: [NONE, VIOLATION_CONFIRMED, CONTENT_REMOVED]
+    RestrictionType:
+      type: string
+      enum: [POST, COMMENT]
+    RestrictionStatus:
+      type: string
+      enum: [ACTIVE, REVOKED, EXPIRED]
+    BoardStatus:
+      type: string
+      enum: [ACTIVE, DISABLED]
+    ReportInput:
+      type: object
+      additionalProperties: false
+      required: [targetType, targetId, reason]
+      properties:
+        targetType:
+          $ref: "#/components/schemas/ReportTargetType"
+        targetId:
+          $ref: "#/components/schemas/Id"
+        reason:
+          $ref: "#/components/schemas/ReportReason"
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: "reason=OTHER 时必填，其余原因可选填说明。"
+    ReportCreated:
+      type: object
+      additionalProperties: false
+      required: [reportId]
+      properties:
+        reportId:
+          $ref: "#/components/schemas/Id"
+        duplicate:
+          type: boolean
+          description: "已有待处理举报并沿用原记录时为 true。"
+    ReportTargetSummary:
+      type: object
+      additionalProperties: false
+      required: [type, id, summary, available]
+      properties:
+        type:
+          $ref: "#/components/schemas/ReportTargetType"
+        id:
+          $ref: "#/components/schemas/Id"
+        summary:
+          type: string
+        available:
+          type: boolean
+          description: "目标已下架、隐藏或删除时为 false，summary 使用统一占位文案。"
+    AdminReportTargetSummary:
+      type: object
+      additionalProperties: false
+      required: [type, id, summary, status, anonymous, anonymousAlias, available]
+      properties:
+        type:
+          $ref: "#/components/schemas/ReportTargetType"
+        id:
+          $ref: "#/components/schemas/Id"
+        summary:
+          type: string
+        status:
+          type: string
+          enum: [VISIBLE, HIDDEN, DELETED]
+        anonymous:
+          type: boolean
+        anonymousAlias:
+          anyOf:
+            - type: string
+            - type: "null"
+        available:
+          type: boolean
+          description: "表示摘要是否可读：VISIBLE 与 HIDDEN 为 true，DELETED 为 false（返回统一占位文案）。"
+    MyReport:
+      type: object
+      additionalProperties: false
+      required: [id, target, reason, detail, status, conclusion, action, createdAt, processedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        target:
+          $ref: "#/components/schemas/ReportTargetSummary"
+        reason:
+          $ref: "#/components/schemas/ReportReason"
+        detail:
+          anyOf:
+            - type: string
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        conclusion:
+          anyOf:
+            - type: string
+            - type: "null"
+        action:
+          anyOf:
+            - $ref: "#/components/schemas/ReportAction"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/UtcTime"
+        processedAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+    MyReportPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, hasNext]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyReport"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        hasNext:
+          type: boolean
+    AdminReport:
+      type: object
+      additionalProperties: false
+      required: [id, target, reason, detail, status, conclusion, action, createdAt, processedAt, reporterId, operatorId]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        target:
+          $ref: "#/components/schemas/AdminReportTargetSummary"
+        reason:
+          $ref: "#/components/schemas/ReportReason"
+        detail:
+          anyOf:
+            - type: string
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        conclusion:
+          anyOf:
+            - type: string
+            - type: "null"
+        action:
+          anyOf:
+            - $ref: "#/components/schemas/ReportAction"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/UtcTime"
+        processedAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+        reporterId:
+          $ref: "#/components/schemas/Id"
+        operatorId:
+          anyOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+    AdminReportPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, hasNext]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminReport"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        hasNext:
+          type: boolean
+    HandleReportInput:
+      type: object
+      additionalProperties: false
+      required: [action, conclusion, reason]
+      properties:
+        action:
+          $ref: "#/components/schemas/ReportAction"
+          description: "NONE 对应 REJECTED；VIOLATION_CONFIRMED 或 CONTENT_REMOVED 对应 UPHELD，结案状态由固定映射推导。请求 CONTENT_REMOVED 且目标已 DELETED 时有效动作降级为 VIOLATION_CONFIRMED（响应 action 返回降级后的值）；目标已 HIDDEN 时保持 CONTENT_REMOVED。请求 NONE 时无视目标状态按 REJECTED 结案。"
+        conclusion:
+          type: string
+          minLength: 1
+          maxLength: 500
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    HandleReportResult:
+      type: object
+      additionalProperties: false
+      required: [reportId, status, action, processedAt]
+      properties:
+        reportId:
+          $ref: "#/components/schemas/Id"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        action:
+          $ref: "#/components/schemas/ReportAction"
+          description: "本次结案的有效动作；请求 CONTENT_REMOVED 且目标已 DELETED 时返回降级后的 VIOLATION_CONFIRMED。"
+        processedAt:
+          $ref: "#/components/schemas/UtcTime"
+    RestrictionInput:
+      type: object
+      additionalProperties: false
+      required: [type, reason]
+      properties:
+        type:
+          $ref: "#/components/schemas/RestrictionType"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        startAt:
+          $ref: "#/components/schemas/UtcTime"
+          description: "省略时按当前时间生效。"
+        endAt:
+          $ref: "#/components/schemas/UtcTime"
+          description: "省略表示永久限制；非空时必须晚于 startAt。"
+    RestrictionResult:
+      type: object
+      additionalProperties: false
+      required: [restrictionId, type, status, startAt, endAt]
+      properties:
+        restrictionId:
+          $ref: "#/components/schemas/Id"
+        type:
+          $ref: "#/components/schemas/RestrictionType"
+        status:
+          $ref: "#/components/schemas/RestrictionStatus"
+        startAt:
+          $ref: "#/components/schemas/UtcTime"
+        endAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+    RevokeInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    RevokeResult:
+      type: object
+      additionalProperties: false
+      required: [restrictionId, status, revokedAt]
+      properties:
+        restrictionId:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: string
+          enum: [REVOKED]
+        revokedAt:
+          $ref: "#/components/schemas/UtcTime"
+    CurrentRestriction:
+      type: object
+      additionalProperties: false
+      required: [id, type, reason, startAt, endAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        type:
+          $ref: "#/components/schemas/RestrictionType"
+        reason:
+          type: string
+        startAt:
+          $ref: "#/components/schemas/UtcTime"
+        endAt:
+          anyOf:
+            - $ref: "#/components/schemas/UtcTime"
+            - type: "null"
+    CurrentRestrictions:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CurrentRestriction"
+    TraceInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    TraceResult:
+      type: object
+      additionalProperties: false
+      required: [auditId, postId, author]
+      properties:
+        auditId:
+          $ref: "#/components/schemas/Id"
+        postId:
+          $ref: "#/components/schemas/Id"
+        author:
+          type: object
+          additionalProperties: false
+          required: [userId, nickname]
+          description: "最小账号信息，字段白名单待 TBD-01 确认。"
+          properties:
+            userId:
+              $ref: "#/components/schemas/Id"
+            nickname:
+              type: string
+    BoardCreateInput:
+      type: object
+      additionalProperties: false
+      required: [name, sortOrder]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: "长度上限待与 M2 板块字段约定对齐。"
+        sortOrder:
+          type: integer
+    BoardUpdateInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: "长度上限待与 M2 板块字段约定对齐。"
+        sortOrder:
+          type: integer
+    AdminBoardItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, sortOrder]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/BoardStatus"
+        sortOrder:
+          type: integer
+    BoardCreated:
+      type: object
+      additionalProperties: false
+      required: [boardId]
+      properties:
+        boardId:
+          $ref: "#/components/schemas/Id"
