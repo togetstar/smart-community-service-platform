@@ -1,0 +1,46 @@
+classDiagram
+    direction TB
+    class User {
+        +Long id
+    }
+    class Pet {
+        +Long id
+        +Long userId
+        +Long growthValue
+        +String ruleVersion
+        +DateTime createdAt
+        +initialize(userId, ruleVersion)
+        +applyCheckIn(record)
+        +currentStage(rule) GrowthStage
+    }
+    class CheckInRecord {
+        +Long id
+        +Long userId
+        +Long petId
+        +LocalDate businessDate
+        +Long growthDelta
+        +String ruleVersion
+        +DateTime createdAt
+        +isFor(userId, date) Boolean
+    }
+    class GrowthRule {
+        +String version
+        +Long dailyGrowth
+        +String description
+        +rewardForDay() Long
+        +stageFor(growthValue) GrowthStage
+    }
+    class GrowthStage {
+        +String ruleVersion
+        +Integer order
+        +String name
+        +Long minimumGrowth
+        +isReached(growthValue) Boolean
+    }
+    User "1" -- "0..1" Pet : 首次进入后唯一
+    Pet "1" -- "0..*" CheckInRecord : 成长来源
+    User "1" -- "0..*" CheckInRecord : 每日签到
+    Pet "0..*" -- "1" GrowthRule : 固定规则版本
+    CheckInRecord "0..*" -- "1" GrowthRule : 奖励依据
+    GrowthRule "1" -- "1..*" GrowthStage : 阶段阈值
+    Pet ..> GrowthStage : 按成长值推导当前阶段
