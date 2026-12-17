@@ -1,0 +1,1019 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2960" height="1804" viewBox="0 0 2960 1804" role="img" aria-labelledby="title desc">
+<title id="title">校园社区平台 · 数据库总 ER 图</title>
+<desc id="desc">八个模块共二十八张表。蓝线通向同一账号主键，深色线连接其他外键，虚线框说明多态逻辑引用。</desc>
+<style>text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}.code{font-family:Consolas,"Liberation Mono",monospace}</style>
+<rect x="0" y="0" width="2960" height="1804" rx="0" fill="#F3F6FA" stroke="none" stroke-width="1.6" />
+<rect x="0" y="0" width="2960" height="157" rx="0" fill="#10293E" stroke="none" stroke-width="1.6" />
+<text x="88" y="66" font-size="39" fill="#FFFFFF" font-weight="700" text-anchor="start">校园社区平台  /  数据库总 ER 图</text>
+<text x="2870" y="61" font-size="23" fill="#CBE1F1" font-weight="600" text-anchor="end">08  模块     /     28  数据表     /     45  外键</text>
+<rect x="90" y="96" width="52" height="34" rx="6" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<text x="116" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M1</text>
+<text x="156" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">访问与账号</text>
+<rect x="442" y="96" width="52" height="34" rx="6" fill="#0D666B" stroke="none" stroke-width="1.6" />
+<text x="468" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M2</text>
+<text x="508" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">板块与帖子</text>
+<rect x="794" y="96" width="52" height="34" rx="6" fill="#158070" stroke="none" stroke-width="1.6" />
+<text x="820" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M3</text>
+<text x="860" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">互动与收藏</text>
+<rect x="1146" y="96" width="52" height="34" rx="6" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1172" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M4</text>
+<text x="1212" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">社区治理与权限</text>
+<rect x="1498" y="96" width="52" height="34" rx="6" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<text x="1524" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M5</text>
+<text x="1564" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">私信</text>
+<rect x="1850" y="96" width="52" height="34" rx="6" fill="#926010" stroke="none" stroke-width="1.6" />
+<text x="1876" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M6</text>
+<text x="1916" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">站内通知</text>
+<rect x="2202" y="96" width="52" height="34" rx="6" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="2228" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M7</text>
+<text x="2268" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">跑腿任务</text>
+<rect x="2554" y="96" width="52" height="34" rx="6" fill="#477038" stroke="none" stroke-width="1.6" />
+<text x="2580" y="120" font-size="20" fill="white" font-weight="700" text-anchor="middle" class="code">M8</text>
+<text x="2620" y="120" font-size="20" fill="#E6F0F7" font-weight="600" text-anchor="start">虚拟宠物</text>
+<rect x="44" y="955" width="2872" height="76" rx="15" fill="#E4EDF9" stroke="none" stroke-width="1.6" />
+<polyline points="49,993 2550,993" stroke="#326BC0" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="2580" y="1000" font-size="22" fill="#326BC0" font-weight="700" text-anchor="start" class="code">UserAccount.id</text>
+<polyline points="883,304 883,993" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="883" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>AdminAuditLog.operator_id → UserAccount.id</title>
+<polyline points="883,717 910,717" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="883" cy="717" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="910,709 896,717 910,725" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="888" cy="717" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Report.operator_id → UserAccount.id</title>
+<polyline points="883,472 910,472" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="883" cy="472" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="910,464 896,472 910,480" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="888" cy="472" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Report.reporter_id → UserAccount.id</title>
+<polyline points="883,304 910,304" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="910,296 896,304 910,312" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="888" cy="304" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="2497,304 2497,993" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2497" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>AuthSession.user_id → UserAccount.id</title>
+<polyline points="2497,304 2460,304" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2460,296 2474,304 2460,312" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2482" cy="304" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="851,993 851,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="851" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>CancellationRequest.closed_by → UserAccount.id</title>
+<polyline points="851,1342 820,1342" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="851" cy="1342" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="820,1334 834,1342 820,1350" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="1342" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>CancellationRequest.requester_id → UserAccount.id</title>
+<polyline points="851,1198 820,1198" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="851" cy="1198" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="820,1190 834,1198 820,1206" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="1198" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>TaskDispute.submitter_id → UserAccount.id</title>
+<polyline points="851,1602 820,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="820,1594 834,1602 820,1610" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="1602" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="858,304 858,993" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="858" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>Comment.author_id → UserAccount.id</title>
+<polyline points="858,711 820,711" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="858" cy="711" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="820,703 834,711 820,719" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="711" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Comment.removed_by → UserAccount.id</title>
+<polyline points="858,807 820,807" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="858" cy="807" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="820,799 834,807 820,815" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="807" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Favorite.user_id → UserAccount.id</title>
+<polyline points="858,495 820,495" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="858" cy="495" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="820,487 834,495 820,503" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="495" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>PostLike.user_id → UserAccount.id</title>
+<polyline points="858,304 820,304" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="820,296 834,304 820,312" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="842" cy="304" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="1292,993 1292,1616" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1292" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>ContactRelationship.terminated_by → UserAccount.id</title>
+<polyline points="1292,1616 1320,1616" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1320,1608 1306,1616 1320,1624" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="1616" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>ContactRelationship.user_a_id → UserAccount.id</title>
+<polyline points="1292,1472 1320,1472" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1292" cy="1472" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,1464 1306,1472 1320,1480" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="1472" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>ContactRelationship.user_b_id → UserAccount.id</title>
+<polyline points="1292,1496 1320,1496" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1292" cy="1496" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,1488 1306,1496 1320,1504" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="1496" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>ContactRequest.recipient_id → UserAccount.id</title>
+<polyline points="1292,1198 1320,1198" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1292" cy="1198" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,1190 1306,1198 1320,1206" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="1198" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>ContactRequest.requester_id → UserAccount.id</title>
+<polyline points="1292,1174 1320,1174" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1292" cy="1174" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,1166 1306,1174 1320,1182" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="1174" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="1262,993 1262,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1262" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>DisputeHandlingRecord.operator_id → UserAccount.id</title>
+<polyline points="1262,1198 1230,1198" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1262" cy="1198" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1230,1190 1244,1198 1230,1206" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1252" cy="1198" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>DisputeMessage.sender_id → UserAccount.id</title>
+<polyline points="1262,1602 1230,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1230,1594 1244,1602 1230,1610" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1252" cy="1602" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="49,560 49,1246" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="49" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>ErrandTask.acceptor_id → UserAccount.id</title>
+<polyline points="49,1246 90,1246" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="90,1238 76,1246 90,1254" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="1246" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>ErrandTask.publisher_id → UserAccount.id</title>
+<polyline points="49,1174 90,1174" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="49" cy="1174" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="90,1166 76,1174 90,1182" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="1174" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Post.author_id → UserAccount.id</title>
+<polyline points="49,560 90,560" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="90,552 76,560 90,568" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="560" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>Post.removed_by → UserAccount.id</title>
+<polyline points="49,824 90,824" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="49" cy="824" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="90,816 76,824 90,832" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="824" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="2090,816 2090,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2090" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>Notification.user_id → UserAccount.id</title>
+<polyline points="2090,1174 2050,1174" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2090" cy="1174" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="2050,1166 2064,1174 2050,1182" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2072" cy="1174" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>PrivateMessage.sender_id → UserAccount.id</title>
+<polyline points="2090,1602 2050,1602" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2050,1594 2064,1602 2050,1610" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2072" cy="1602" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>UserRole.user_id → UserAccount.id</title>
+<polyline points="2090,816 2050,816" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2050,808 2064,816 2050,824" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2072" cy="816" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="2100,993 2100,1174" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2100" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>Pet.user_id → UserAccount.id</title>
+<polyline points="2100,1174 2140,1174" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2132,1166 2132,1182" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2118" cy="1174" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="1282,304 1282,993" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1282" cy="993" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>UserRestriction.created_by → UserAccount.id</title>
+<polyline points="1282,448 1320,448" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1282" cy="448" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,440 1306,448 1320,456" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="448" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>UserRestriction.revoked_by → UserAccount.id</title>
+<polyline points="1282,496 1320,496" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1282" cy="496" r="2.6" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<polyline points="1320,488 1306,496 1320,504" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="496" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<g><title>UserRestriction.user_id → UserAccount.id</title>
+<polyline points="1282,304 1320,304" stroke="#326BC0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1320,296 1306,304 1320,312" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1298" cy="304" r="4.5" fill="#F3F6FA" stroke="#326BC0" stroke-width="2"/>
+</g>
+<polyline points="2460,623 2497,623" stroke="#326BC0" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2467,615 2467,631" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2474,615 2474,631" stroke="#326BC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2497" cy="623" r="4" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<g><title>Post.board_id → Board.id</title>
+<polyline points="90,280 49,280 49,536 90,536" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="90,280 49,280 49,536 90,536" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="83,272 83,288" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="76,272 76,288" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="90,528 76,536 90,544" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="68" cy="536" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>PostLike.post_id → Post.id</title>
+<polyline points="410,512 451,512 451,280 500,280" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="410,512 451,512 451,280 500,280" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="417,504 417,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="424,504 424,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="500,272 486,280 500,288" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="478" cy="280" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>Favorite.post_id → Post.id</title>
+<polyline points="410,512 451,512 451,471 500,471" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="410,512 451,512 451,471 500,471" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="417,504 417,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="424,504 424,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="500,463 486,471 500,479" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="478" cy="471" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>Comment.post_id → Post.id</title>
+<polyline points="410,512 451,512 451,687 500,687" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="410,512 451,512 451,687 500,687" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="417,504 417,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="424,504 424,520" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="500,679 486,687 500,695" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="478" cy="687" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>RolePermission.permission_id → Permission.id</title>
+<polyline points="1730,280 1683,280 1683,494 1730,494" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1730,280 1683,280 1683,494 1730,494" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1723,272 1723,288" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1716,272 1716,288" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1730,486 1716,494 1730,502" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1708" cy="494" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>RolePermission.role_id → Role.id</title>
+<polyline points="2050,643 2090,643 2090,470 2050,470" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2050,643 2090,643 2090,470 2050,470" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2057,635 2057,651" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2064,635 2064,651" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2050,462 2064,470 2050,478" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2072" cy="470" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>UserRole.role_id → Role.id</title>
+<polyline points="1730,643 1683,643 1683,840 1730,840" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1730,643 1683,643 1683,840 1730,840" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1723,635 1723,651" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1716,635 1716,651" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1730,832 1716,840 1730,848" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1708" cy="840" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>CancellationRequest.task_id → ErrandTask.id</title>
+<polyline points="410,1150 451,1150 451,1174 500,1174" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="410,1150 451,1150 451,1174 500,1174" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="417,1142 417,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="424,1142 424,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="500,1166 486,1174 500,1182" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="478" cy="1174" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>TaskDispute.task_id → ErrandTask.id</title>
+<polyline points="410,1150 451,1150 451,1578 500,1578" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="410,1150 451,1150 451,1578 500,1578" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="417,1142 417,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="424,1142 424,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="500,1570 486,1578 500,1586" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="478" cy="1578" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>DisputeHandlingRecord.dispute_id → TaskDispute.id</title>
+<polyline points="820,1554 875,1554 875,1174 910,1174" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="820,1554 875,1554 875,1174 910,1174" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="827,1546 827,1562" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="834,1546 834,1562" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="902,1166 902,1182" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="888" cy="1174" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>DisputeMessage.dispute_id → TaskDispute.id</title>
+<polyline points="820,1554 875,1554 875,1578 910,1578" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="820,1554 875,1554 875,1578 910,1578" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="827,1546 827,1562" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="834,1546 834,1562" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="910,1570 896,1578 910,1586" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="888,1570 888,1586" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g><title>PrivateMessage.contact_id → ContactRelationship.id</title>
+<polyline points="1640,1448 1690,1448 1690,1578 1730,1578" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1640,1448 1690,1448 1690,1578 1730,1578" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1647,1440 1647,1456" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1654,1440 1654,1456" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="1730,1570 1716,1578 1730,1586" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="1708" cy="1578" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>Pet.rule_version → GrowthRule.version</title>
+<polyline points="2550,1150 2505,1150 2505,1222 2460,1222" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2550,1150 2505,1150 2505,1222 2460,1222" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2543,1142 2543,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2536,1142 2536,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2460,1214 2474,1222 2460,1230" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2482" cy="1222" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>CheckInRecord.rule_version → GrowthRule.version</title>
+<polyline points="2550,1150 2505,1150 2505,1544 2460,1544" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2550,1150 2505,1150 2505,1544 2460,1544" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2543,1142 2543,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2536,1142 2536,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2460,1536 2474,1544 2460,1552" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2482" cy="1544" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>CheckInRecord.pet_id → Pet.id</title>
+<polyline points="2140,1150 2110,1150 2110,1472 2140,1472" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2140,1150 2110,1150 2110,1472 2140,1472" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2133,1142 2133,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2126,1142 2126,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2140,1464 2126,1472 2140,1480" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2118" cy="1472" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+</g>
+<g><title>GrowthStage.rule_version → GrowthRule.version</title>
+<polyline points="2870,1150 2910,1150 2910,1448 2870,1448" stroke="#F3F6FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2870,1150 2910,1150 2910,1448 2870,1448" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2877,1142 2877,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2884,1142 2884,1158" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2870,1440 2884,1448 2870,1456" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2892,1440 2892,1456" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="Board"><title>话题板块 · Board</title>
+<rect x="90" y="206" width="320" height="168" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="90" y="202" width="320" height="168" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="90" y="202" width="320" height="60" rx="10" fill="#0D666B" stroke="none" stroke-width="1.6" />
+<rect x="90" y="242" width="320" height="20" rx="0" fill="#0D666B" stroke="none" stroke-width="1.6" />
+<text x="104" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">话题板块</text>
+<text x="396" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M2</text>
+<text x="104" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Board</text>
+<text x="104" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="396" y="285" font-size="15" fill="#0D666B" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="92" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">name</text>
+<text x="104" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<rect x="92" y="340" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="358" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">sort_order</text>
+</g>
+<g id="Post"><title>帖子 · Post</title>
+<rect x="90" y="438" width="320" height="456" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="90" y="434" width="320" height="456" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="90" y="434" width="320" height="60" rx="10" fill="#0D666B" stroke="none" stroke-width="1.6" />
+<rect x="90" y="474" width="320" height="20" rx="0" fill="#0D666B" stroke="none" stroke-width="1.6" />
+<text x="104" y="459" font-size="20" fill="white" font-weight="700" text-anchor="start">帖子</text>
+<text x="396" y="459" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M2</text>
+<text x="104" y="483" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Post</text>
+<text x="104" y="518" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="396" y="517" font-size="15" fill="#0D666B" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="92" y="524" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="542" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">board_id</text>
+<text x="396" y="541" font-size="15" fill="#0D666B" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="104" y="566" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">author_id</text>
+<text x="396" y="565" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK U</text>
+<rect x="92" y="572" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="590" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">idempotency_key</text>
+<text x="396" y="589" font-size="15" fill="#0D666B" font-weight="700" text-anchor="end" class="code">U</text>
+<text x="104" y="614" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">payload_hash</text>
+<rect x="92" y="620" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="638" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">title</text>
+<text x="104" y="662" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">body</text>
+<rect x="92" y="668" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="686" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="104" y="710" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">comments_enabled</text>
+<rect x="92" y="716" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="734" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">is_anonymous</text>
+<text x="104" y="758" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">anonymous_alias</text>
+<rect x="92" y="764" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="782" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">published_at</text>
+<text x="104" y="806" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">updated_at</text>
+<rect x="92" y="812" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="830" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">removed_by</text>
+<text x="396" y="829" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<text x="104" y="854" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">removed_at</text>
+<rect x="92" y="860" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="878" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">remove_reason</text>
+</g>
+<g id="PostLike"><title>点赞 · PostLike</title>
+<rect x="500" y="206" width="320" height="144" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="500" y="202" width="320" height="144" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="500" y="202" width="320" height="60" rx="10" fill="#158070" stroke="none" stroke-width="1.6" />
+<rect x="500" y="242" width="320" height="20" rx="0" fill="#158070" stroke="none" stroke-width="1.6" />
+<text x="514" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">点赞</text>
+<text x="806" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M3</text>
+<text x="514" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">PostLike</text>
+<text x="514" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">post_id</text>
+<text x="806" y="285" font-size="15" fill="#158070" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<rect x="502" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="310" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">user_id</text>
+<text x="806" y="309" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<text x="514" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="Favorite"><title>收藏 · Favorite</title>
+<rect x="500" y="397" width="320" height="144" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="500" y="393" width="320" height="144" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="500" y="393" width="320" height="60" rx="10" fill="#158070" stroke="none" stroke-width="1.6" />
+<rect x="500" y="433" width="320" height="20" rx="0" fill="#158070" stroke="none" stroke-width="1.6" />
+<text x="514" y="418" font-size="20" fill="white" font-weight="700" text-anchor="start">收藏</text>
+<text x="806" y="418" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M3</text>
+<text x="514" y="442" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Favorite</text>
+<text x="514" y="477" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">post_id</text>
+<text x="806" y="476" font-size="15" fill="#158070" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<rect x="502" y="483" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="501" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">user_id</text>
+<text x="806" y="500" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<text x="514" y="525" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="Comment"><title>评论 · Comment</title>
+<rect x="500" y="589" width="320" height="288" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="500" y="585" width="320" height="288" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="500" y="585" width="320" height="60" rx="10" fill="#158070" stroke="none" stroke-width="1.6" />
+<rect x="500" y="625" width="320" height="20" rx="0" fill="#158070" stroke="none" stroke-width="1.6" />
+<text x="514" y="610" font-size="20" fill="white" font-weight="700" text-anchor="start">评论</text>
+<text x="806" y="610" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M3</text>
+<text x="514" y="634" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Comment</text>
+<text x="514" y="669" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="806" y="668" font-size="15" fill="#158070" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="502" y="675" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="693" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">post_id</text>
+<text x="806" y="692" font-size="15" fill="#158070" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="514" y="717" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">author_id</text>
+<text x="806" y="716" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="502" y="723" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="741" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">body</text>
+<text x="514" y="765" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<rect x="502" y="771" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="789" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<text x="514" y="813" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">removed_by</text>
+<text x="806" y="812" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<rect x="502" y="819" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="837" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">removed_at</text>
+<text x="514" y="861" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">remove_reason</text>
+</g>
+<g id="Report"><title>举报 · Report</title>
+<rect x="910" y="206" width="320" height="336" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="910" y="202" width="320" height="336" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="910" y="202" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="910" y="242" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="924" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">举报</text>
+<text x="1216" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="924" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Report</text>
+<text x="924" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1216" y="285" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="912" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reporter_id</text>
+<text x="1216" y="309" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="924" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_type</text>
+<rect x="912" y="340" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="358" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_id</text>
+<text x="1216" y="357" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">REF</text>
+<text x="924" y="382" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reason</text>
+<rect x="912" y="388" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="406" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">detail</text>
+<text x="924" y="430" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">conclusion</text>
+<rect x="912" y="436" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="454" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">action</text>
+<text x="924" y="478" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">operator_id</text>
+<text x="1216" y="477" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<rect x="912" y="484" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="502" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<text x="924" y="526" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">processed_at</text>
+</g>
+<g id="AdminAuditLog"><title>管理审计日志 · AdminAuditLog</title>
+<rect x="910" y="619" width="320" height="264" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="910" y="615" width="320" height="264" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="910" y="615" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="910" y="655" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="924" y="640" font-size="20" fill="white" font-weight="700" text-anchor="start">管理审计日志</text>
+<text x="1216" y="640" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="924" y="664" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">AdminAuditLog</text>
+<text x="924" y="699" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1216" y="698" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="912" y="705" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="723" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">operator_id</text>
+<text x="1216" y="722" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="924" y="747" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">action</text>
+<rect x="912" y="753" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="771" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_type</text>
+<text x="924" y="795" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_id</text>
+<text x="1216" y="794" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">REF</text>
+<rect x="912" y="801" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="819" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reason</text>
+<text x="924" y="843" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">extra_json</text>
+<rect x="912" y="849" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="867" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="UserRestriction"><title>账号限制 · UserRestriction</title>
+<rect x="1320" y="206" width="320" height="336" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="202" width="320" height="336" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1320" y="202" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="242" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1334" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">账号限制</text>
+<text x="1626" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="1334" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">UserRestriction</text>
+<text x="1334" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1626" y="285" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1322" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_id</text>
+<text x="1626" y="309" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="1334" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">type</text>
+<rect x="1322" y="340" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="358" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reason</text>
+<text x="1334" y="382" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">start_at</text>
+<rect x="1322" y="388" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="406" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">end_at</text>
+<text x="1334" y="430" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<rect x="1322" y="436" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="454" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_by</text>
+<text x="1626" y="453" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="1334" y="478" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">revoked_at</text>
+<rect x="1322" y="484" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="502" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">revoked_by</text>
+<text x="1626" y="501" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<text x="1334" y="526" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="Permission"><title>权限 · Permission</title>
+<rect x="1730" y="206" width="320" height="144" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="202" width="320" height="144" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="202" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="242" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1744" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">权限</text>
+<text x="2036" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="1744" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Permission</text>
+<text x="1744" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2036" y="285" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1732" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">code</text>
+<text x="2036" y="309" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">UK</text>
+<text x="1744" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">name</text>
+</g>
+<g id="RolePermission"><title>角色权限 · RolePermission</title>
+<rect x="1730" y="396" width="320" height="120" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="392" width="320" height="120" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="392" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="432" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1744" y="417" font-size="20" fill="white" font-weight="700" text-anchor="start">角色权限</text>
+<text x="2036" y="417" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="1744" y="441" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">RolePermission</text>
+<text x="1744" y="476" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">role_id</text>
+<text x="2036" y="475" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<rect x="1732" y="482" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="500" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">permission_id</text>
+<text x="2036" y="499" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK FK</text>
+</g>
+<g id="Role"><title>角色 · Role</title>
+<rect x="1730" y="569" width="320" height="120" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="565" width="320" height="120" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="565" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="605" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1744" y="590" font-size="20" fill="white" font-weight="700" text-anchor="start">角色</text>
+<text x="2036" y="590" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="1744" y="614" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Role</text>
+<text x="1744" y="649" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2036" y="648" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1732" y="655" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="673" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">name</text>
+</g>
+<g id="UserRole"><title>用户角色 · UserRole</title>
+<rect x="1730" y="742" width="320" height="120" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="738" width="320" height="120" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="738" width="320" height="60" rx="10" fill="#664B93" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="778" width="320" height="20" rx="0" fill="#664B93" stroke="none" stroke-width="1.6" />
+<text x="1744" y="763" font-size="20" fill="white" font-weight="700" text-anchor="start">用户角色</text>
+<text x="2036" y="763" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M4</text>
+<text x="1744" y="787" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">UserRole</text>
+<text x="1744" y="822" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">user_id</text>
+<text x="2036" y="821" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">PK FK</text>
+<rect x="1732" y="828" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="846" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">role_id</text>
+<text x="2036" y="845" font-size="15" fill="#664B93" font-weight="700" text-anchor="end" class="code">PK FK</text>
+</g>
+<g id="AuthSession"><title>登录会话 · AuthSession</title>
+<rect x="2140" y="206" width="320" height="240" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="202" width="320" height="240" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2140" y="202" width="320" height="60" rx="10" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="242" width="320" height="20" rx="0" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<text x="2154" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">登录会话</text>
+<text x="2446" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M1</text>
+<text x="2154" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">AuthSession</text>
+<text x="2154" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2446" y="285" font-size="15" fill="#2154A5" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2142" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_id</text>
+<text x="2446" y="309" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="2154" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">token_digest</text>
+<text x="2446" y="333" font-size="15" fill="#2154A5" font-weight="700" text-anchor="end" class="code">UK</text>
+<rect x="2142" y="340" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="358" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="2154" y="382" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<rect x="2142" y="388" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="406" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">expires_at</text>
+<text x="2154" y="430" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">invalidated_at</text>
+</g>
+<g id="UserAccount"><title>用户账号 · UserAccount</title>
+<rect x="2140" y="549" width="320" height="336" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="545" width="320" height="336" rx="10" fill="white" stroke="#326BC0" stroke-width="1.6" />
+<rect x="2140" y="545" width="320" height="60" rx="10" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="585" width="320" height="20" rx="0" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<text x="2154" y="570" font-size="20" fill="white" font-weight="700" text-anchor="start">用户账号</text>
+<text x="2446" y="570" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M1</text>
+<text x="2154" y="594" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">UserAccount</text>
+<text x="2154" y="629" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2446" y="628" font-size="15" fill="#2154A5" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2142" y="635" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="653" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">rules_confirmed_at</text>
+<text x="2154" y="677" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">opened_at</text>
+<rect x="2142" y="683" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="701" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">email</text>
+<text x="2446" y="700" font-size="15" fill="#2154A5" font-weight="700" text-anchor="end" class="code">UK</text>
+<text x="2154" y="725" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">verified_at</text>
+<rect x="2142" y="731" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="749" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">password_hash</text>
+<text x="2154" y="773" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">password_created_at</text>
+<rect x="2142" y="779" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="797" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">nickname</text>
+<text x="2154" y="821" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">avatar_url</text>
+<rect x="2142" y="827" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="845" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">bio</text>
+<text x="2154" y="869" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">profile_updated_at</text>
+</g>
+<g id="EmailVerificationChallenge"><title>邮箱验证码 · EmailVerificationChallenge</title>
+<rect x="2550" y="206" width="320" height="264" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="202" width="320" height="264" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2550" y="202" width="320" height="60" rx="10" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="242" width="320" height="20" rx="0" fill="#2154A5" stroke="none" stroke-width="1.6" />
+<text x="2564" y="227" font-size="20" fill="white" font-weight="700" text-anchor="start">邮箱验证码</text>
+<text x="2856" y="227" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M1</text>
+<text x="2564" y="251" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">EmailVerificationChallenge</text>
+<text x="2564" y="286" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2856" y="285" font-size="15" fill="#2154A5" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2552" y="292" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="310" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">email</text>
+<text x="2564" y="334" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">code_digest</text>
+<rect x="2552" y="340" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="358" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="2564" y="382" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">failed_attempts</text>
+<rect x="2552" y="388" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="406" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<text x="2564" y="430" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">expires_at</text>
+<rect x="2552" y="436" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="454" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">consumed_at</text>
+</g>
+<g id="ErrandTask"><title>跑腿任务 · ErrandTask</title>
+<rect x="90" y="1076" width="320" height="504" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="90" y="1072" width="320" height="504" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="90" y="1072" width="320" height="60" rx="10" fill="#315778" stroke="none" stroke-width="1.6" />
+<rect x="90" y="1112" width="320" height="20" rx="0" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="104" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">跑腿任务</text>
+<text x="396" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M7</text>
+<text x="104" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">ErrandTask</text>
+<text x="104" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="396" y="1155" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="92" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">publisher_id</text>
+<text x="396" y="1179" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK U</text>
+<text x="104" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">request_key</text>
+<text x="396" y="1203" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">U</text>
+<rect x="92" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">payload_hash</text>
+<text x="104" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">acceptor_id</text>
+<text x="396" y="1251" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<rect x="92" y="1258" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1276" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">summary</text>
+<text x="104" y="1300" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">content</text>
+<rect x="92" y="1306" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1324" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">private_handover</text>
+<text x="104" y="1348" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reward_cents</text>
+<rect x="92" y="1354" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1372" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">deadline_at</text>
+<text x="104" y="1396" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<rect x="92" y="1402" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1420" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">version</text>
+<text x="104" y="1444" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<rect x="92" y="1450" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1468" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">accepted_at</text>
+<text x="104" y="1492" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">submitted_at</text>
+<rect x="92" y="1498" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1516" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">completed_at</text>
+<text x="104" y="1540" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">cancelled_at</text>
+<rect x="92" y="1546" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="104" y="1564" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">expired_at</text>
+</g>
+<g id="CancellationRequest"><title>取消申请 · CancellationRequest</title>
+<rect x="500" y="1076" width="320" height="336" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="500" y="1072" width="320" height="336" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="500" y="1072" width="320" height="60" rx="10" fill="#315778" stroke="none" stroke-width="1.6" />
+<rect x="500" y="1112" width="320" height="20" rx="0" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="514" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">取消申请</text>
+<text x="806" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M7</text>
+<text x="514" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">CancellationRequest</text>
+<text x="514" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="806" y="1155" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="502" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">task_id</text>
+<text x="806" y="1179" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="514" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">requester_id</text>
+<text x="806" y="1203" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="502" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reason</text>
+<text x="514" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<rect x="502" y="1258" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1276" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<text x="514" y="1300" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">expires_at</text>
+<rect x="502" y="1306" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1324" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">responded_at</text>
+<text x="514" y="1348" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">closed_by</text>
+<text x="806" y="1347" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+<rect x="502" y="1354" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1372" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">closed_at</text>
+<text x="514" y="1396" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">close_reason</text>
+</g>
+<g id="TaskDispute"><title>任务纠纷 · TaskDispute</title>
+<rect x="500" y="1480" width="320" height="192" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="500" y="1476" width="320" height="192" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="500" y="1476" width="320" height="60" rx="10" fill="#315778" stroke="none" stroke-width="1.6" />
+<rect x="500" y="1516" width="320" height="20" rx="0" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="514" y="1501" font-size="20" fill="white" font-weight="700" text-anchor="start">任务纠纷</text>
+<text x="806" y="1501" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M7</text>
+<text x="514" y="1525" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">TaskDispute</text>
+<text x="514" y="1560" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="806" y="1559" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="502" y="1566" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1584" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">task_id</text>
+<text x="806" y="1583" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="514" y="1608" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">submitter_id</text>
+<text x="806" y="1607" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="502" y="1614" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="514" y="1632" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="514" y="1656" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="DisputeHandlingRecord"><title>纠纷处理结果 · DisputeHandlingRecord</title>
+<rect x="910" y="1076" width="320" height="288" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="910" y="1072" width="320" height="288" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="910" y="1072" width="320" height="60" rx="10" fill="#315778" stroke="none" stroke-width="1.6" />
+<rect x="910" y="1112" width="320" height="20" rx="0" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="924" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">纠纷处理结果</text>
+<text x="1216" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M7</text>
+<text x="924" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">DisputeHandlingRecord</text>
+<text x="924" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1216" y="1155" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="912" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">dispute_id</text>
+<text x="1216" y="1179" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">FK UK</text>
+<text x="924" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">operator_id</text>
+<text x="1216" y="1203" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="912" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">opinion</text>
+<text x="924" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">reason</text>
+<rect x="912" y="1258" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1276" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">confirmation_ref</text>
+<text x="924" y="1300" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">before_status</text>
+<rect x="912" y="1306" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1324" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">after_status</text>
+<text x="924" y="1348" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">handled_at</text>
+</g>
+<g id="DisputeMessage"><title>纠纷发言 · DisputeMessage</title>
+<rect x="910" y="1480" width="320" height="192" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="910" y="1476" width="320" height="192" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="910" y="1476" width="320" height="60" rx="10" fill="#315778" stroke="none" stroke-width="1.6" />
+<rect x="910" y="1516" width="320" height="20" rx="0" fill="#315778" stroke="none" stroke-width="1.6" />
+<text x="924" y="1501" font-size="20" fill="white" font-weight="700" text-anchor="start">纠纷发言</text>
+<text x="1216" y="1501" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M7</text>
+<text x="924" y="1525" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">DisputeMessage</text>
+<text x="924" y="1560" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1216" y="1559" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="912" y="1566" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1584" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">dispute_id</text>
+<text x="1216" y="1583" font-size="15" fill="#315778" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="924" y="1608" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">sender_id</text>
+<text x="1216" y="1607" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="912" y="1614" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="924" y="1632" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">content</text>
+<text x="924" y="1656" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="ContactRequest"><title>联系申请 · ContactRequest</title>
+<rect x="1320" y="1076" width="320" height="216" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="1072" width="320" height="216" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1320" y="1072" width="320" height="60" rx="10" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="1112" width="320" height="20" rx="0" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">联系申请</text>
+<text x="1626" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M5</text>
+<text x="1334" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">ContactRequest</text>
+<text x="1334" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1626" y="1155" font-size="15" fill="#A34B38" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1322" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">requester_id</text>
+<text x="1626" y="1179" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="1334" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">recipient_id</text>
+<text x="1626" y="1203" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="1322" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="1334" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<rect x="1322" y="1258" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1276" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">responded_at</text>
+</g>
+<g id="ContactRelationship"><title>联系关系 · ContactRelationship</title>
+<rect x="1320" y="1374" width="320" height="264" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="1370" width="320" height="264" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1320" y="1370" width="320" height="60" rx="10" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<rect x="1320" y="1410" width="320" height="20" rx="0" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1395" font-size="20" fill="white" font-weight="700" text-anchor="start">联系关系</text>
+<text x="1626" y="1395" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M5</text>
+<text x="1334" y="1419" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">ContactRelationship</text>
+<text x="1334" y="1454" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="1626" y="1453" font-size="15" fill="#A34B38" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1322" y="1460" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1478" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_a_id</text>
+<text x="1626" y="1477" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK U</text>
+<text x="1334" y="1502" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_b_id</text>
+<text x="1626" y="1501" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK U</text>
+<rect x="1322" y="1508" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1526" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">status</text>
+<text x="1334" y="1550" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+<rect x="1322" y="1556" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1574" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">established_at</text>
+<text x="1334" y="1598" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">terminated_at</text>
+<rect x="1322" y="1604" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1334" y="1622" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">terminated_by</text>
+<text x="1626" y="1621" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK?</text>
+</g>
+<g id="Notification"><title>站内通知 · Notification</title>
+<rect x="1730" y="1076" width="320" height="312" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="1072" width="320" height="312" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="1072" width="320" height="60" rx="10" fill="#926010" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="1112" width="320" height="20" rx="0" fill="#926010" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">站内通知</text>
+<text x="2036" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M6</text>
+<text x="1744" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Notification</text>
+<text x="1744" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2036" y="1155" font-size="15" fill="#926010" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1732" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_id</text>
+<text x="2036" y="1179" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK U</text>
+<text x="1744" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">type</text>
+<text x="2036" y="1203" font-size="15" fill="#926010" font-weight="700" text-anchor="end" class="code">U</text>
+<rect x="1732" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">event_id</text>
+<text x="2036" y="1227" font-size="15" fill="#926010" font-weight="700" text-anchor="end" class="code">U</text>
+<text x="1744" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">title</text>
+<rect x="1732" y="1258" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1276" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">summary</text>
+<text x="1744" y="1300" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_type</text>
+<rect x="1732" y="1306" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1324" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">target_id</text>
+<text x="2036" y="1323" font-size="15" fill="#926010" font-weight="700" text-anchor="end" class="code">REF</text>
+<text x="1744" y="1348" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">read_at</text>
+<rect x="1732" y="1354" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1372" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="PrivateMessage"><title>私信消息 · PrivateMessage</title>
+<rect x="1730" y="1480" width="320" height="192" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="1476" width="320" height="192" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="1730" y="1476" width="320" height="60" rx="10" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<rect x="1730" y="1516" width="320" height="20" rx="0" fill="#A34B38" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1501" font-size="20" fill="white" font-weight="700" text-anchor="start">私信消息</text>
+<text x="2036" y="1501" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M5</text>
+<text x="1744" y="1525" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">PrivateMessage</text>
+<text x="1744" y="1560" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2036" y="1559" font-size="15" fill="#A34B38" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="1732" y="1566" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1584" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">contact_id</text>
+<text x="2036" y="1583" font-size="15" fill="#A34B38" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="1744" y="1608" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">sender_id</text>
+<text x="2036" y="1607" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="1732" y="1614" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="1744" y="1632" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">body</text>
+<text x="1744" y="1656" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">sent_at</text>
+</g>
+<g id="Pet"><title>虚拟宠物 · Pet</title>
+<rect x="2140" y="1076" width="320" height="192" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="1072" width="320" height="192" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2140" y="1072" width="320" height="60" rx="10" fill="#477038" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="1112" width="320" height="20" rx="0" fill="#477038" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">虚拟宠物</text>
+<text x="2446" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M8</text>
+<text x="2154" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">Pet</text>
+<text x="2154" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2446" y="1155" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2142" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">user_id</text>
+<text x="2446" y="1179" font-size="15" fill="#326BC0" font-weight="700" text-anchor="end" class="code">FK UK</text>
+<text x="2154" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">growth_value</text>
+<rect x="2142" y="1210" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1228" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">rule_version</text>
+<text x="2446" y="1227" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">FK</text>
+<text x="2154" y="1252" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="CheckInRecord"><title>签到记录 · CheckInRecord</title>
+<rect x="2140" y="1374" width="320" height="216" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="1370" width="320" height="216" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2140" y="1370" width="320" height="60" rx="10" fill="#477038" stroke="none" stroke-width="1.6" />
+<rect x="2140" y="1410" width="320" height="20" rx="0" fill="#477038" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1395" font-size="20" fill="white" font-weight="700" text-anchor="start">签到记录</text>
+<text x="2446" y="1395" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M8</text>
+<text x="2154" y="1419" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">CheckInRecord</text>
+<text x="2154" y="1454" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">id</text>
+<text x="2446" y="1453" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2142" y="1460" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1478" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">pet_id</text>
+<text x="2446" y="1477" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">FK U</text>
+<text x="2154" y="1502" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">business_date</text>
+<text x="2446" y="1501" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">U</text>
+<rect x="2142" y="1508" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1526" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">growth_delta</text>
+<text x="2154" y="1550" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">rule_version</text>
+<text x="2446" y="1549" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">FK</text>
+<rect x="2142" y="1556" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2154" y="1574" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">created_at</text>
+</g>
+<g id="GrowthRule"><title>成长规则 · GrowthRule</title>
+<rect x="2550" y="1076" width="320" height="144" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="1072" width="320" height="144" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2550" y="1072" width="320" height="60" rx="10" fill="#477038" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="1112" width="320" height="20" rx="0" fill="#477038" stroke="none" stroke-width="1.6" />
+<text x="2564" y="1097" font-size="20" fill="white" font-weight="700" text-anchor="start">成长规则</text>
+<text x="2856" y="1097" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M8</text>
+<text x="2564" y="1121" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">GrowthRule</text>
+<text x="2564" y="1156" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">version</text>
+<text x="2856" y="1155" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">PK</text>
+<rect x="2552" y="1162" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="1180" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">daily_growth</text>
+<text x="2564" y="1204" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">description</text>
+</g>
+<g id="GrowthStage"><title>成长阶段 · GrowthStage</title>
+<rect x="2550" y="1374" width="320" height="168" rx="10" fill="#DFE6EE" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="1370" width="320" height="168" rx="10" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<rect x="2550" y="1370" width="320" height="60" rx="10" fill="#477038" stroke="none" stroke-width="1.6" />
+<rect x="2550" y="1410" width="320" height="20" rx="0" fill="#477038" stroke="none" stroke-width="1.6" />
+<text x="2564" y="1395" font-size="20" fill="white" font-weight="700" text-anchor="start">成长阶段</text>
+<text x="2856" y="1395" font-size="18" fill="white" font-weight="700" text-anchor="end" class="code">M8</text>
+<text x="2564" y="1419" font-size="18" fill="white" font-weight="600" text-anchor="start" class="code">GrowthStage</text>
+<text x="2564" y="1454" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">rule_version</text>
+<text x="2856" y="1453" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">PK FK U</text>
+<rect x="2552" y="1460" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="1478" font-size="17.5" fill="#142D44" font-weight="600" text-anchor="start" class="code">stage_order</text>
+<text x="2856" y="1477" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">PK</text>
+<text x="2564" y="1502" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">name</text>
+<rect x="2552" y="1508" width="316" height="24" rx="0" fill="#F3F7FA" stroke="none" stroke-width="1.6" />
+<text x="2564" y="1526" font-size="17.5" fill="#142D44" font-weight="400" text-anchor="start" class="code">minimum_growth</text>
+<text x="2856" y="1525" font-size="15" fill="#477038" font-weight="700" text-anchor="end" class="code">U</text>
+</g>
+<rect x="1320" y="576" width="320" height="315" rx="12" fill="#F9FBFF" stroke="#8F9FBC" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="1339" y="610" font-size="21" fill="#142D44" font-weight="700" text-anchor="start">多态引用  /  REF</text>
+<text x="1339" y="641" font-size="18" fill="#664B93" font-weight="600" text-anchor="start" class="code">target_type + target_id</text>
+<text x="1339" y="669" font-size="17" fill="#4A6076" font-weight="400" text-anchor="start">由目标类型确定表，无固定外键。</text>
+<text x="1339" y="708" font-size="17" fill="#142D44" font-weight="700" text-anchor="start">举报</text>
+<text x="1393" y="708" font-size="16" fill="#4A6076" font-weight="400" text-anchor="start">帖子、评论</text>
+<text x="1339" y="756" font-size="17" fill="#142D44" font-weight="700" text-anchor="start">审计</text>
+<text x="1393" y="756" font-size="16" fill="#4A6076" font-weight="400" text-anchor="start">举报、帖子、评论、账号、</text>
+<text x="1393" y="782" font-size="16" fill="#4A6076" font-weight="400" text-anchor="start">板块、任务纠纷</text>
+<text x="1339" y="830" font-size="17" fill="#142D44" font-weight="700" text-anchor="start">通知</text>
+<text x="1393" y="830" font-size="16" fill="#4A6076" font-weight="400" text-anchor="start">帖子、联系申请、跑腿任务、</text>
+<text x="1393" y="856" font-size="16" fill="#4A6076" font-weight="400" text-anchor="start">举报、账号限制</text>
+<rect x="2550" y="508" width="320" height="383" rx="12" fill="white" stroke="#C4D2DE" stroke-width="1.6" />
+<text x="2570" y="546" font-size="22" fill="#142D44" font-weight="700" text-anchor="start">图例</text>
+<text x="2570" y="583" font-size="18" fill="#142D44" font-weight="700" text-anchor="start" class="code">PK</text>
+<text x="2621" y="583" font-size="16.5" fill="#4A6076" font-weight="400" text-anchor="start">主键，多列时为联合主键</text>
+<text x="2570" y="618" font-size="18" fill="#142D44" font-weight="700" text-anchor="start" class="code">UK</text>
+<text x="2621" y="618" font-size="16.5" fill="#4A6076" font-weight="400" text-anchor="start">单列唯一键</text>
+<text x="2570" y="653" font-size="18" fill="#142D44" font-weight="700" text-anchor="start" class="code">U</text>
+<text x="2621" y="653" font-size="16.5" fill="#4A6076" font-weight="400" text-anchor="start">同表标记列组成联合唯一键</text>
+<text x="2570" y="688" font-size="18" fill="#142D44" font-weight="700" text-anchor="start" class="code">FK</text>
+<text x="2621" y="688" font-size="16.5" fill="#4A6076" font-weight="400" text-anchor="start">外键，FK? 表示可为空</text>
+<polyline points="2570,720 2605,720" stroke="#326BC0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2587" cy="720" r="3" fill="#326BC0" stroke="#326BC0" stroke-width="2"/>
+<text x="2621" y="726" font-size="17" fill="#326BC0" font-weight="600" text-anchor="start">统一连接用户账号主键</text>
+<polyline points="2570,757 2605,757" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2578,749 2578,765" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2592,749 2592,765" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="2621" y="763" font-size="17" fill="#4A6076" font-weight="400" text-anchor="start">恰好一条</text>
+<polyline points="2570,792 2605,792" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2578,784 2578,800" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2592" cy="792" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+<text x="2621" y="798" font-size="17" fill="#4A6076" font-weight="400" text-anchor="start">零或一条</text>
+<polyline points="2570,827 2605,827" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2570,819 2584,827 2570,835" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="2592" cy="827" r="4.5" fill="#F3F6FA" stroke="#284C61" stroke-width="2"/>
+<text x="2621" y="833" font-size="17" fill="#4A6076" font-weight="400" text-anchor="start">零到多条</text>
+<polyline points="2570,862 2605,862" stroke="#284C61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2570,854 2584,862 2570,870" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="2592,854 2592,870" stroke="#284C61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="2621" y="868" font-size="17" fill="#4A6076" font-weight="400" text-anchor="start">一到多条</text>
+<polyline points="90,1712 2870,1712" stroke="#B9C9D9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="90" y="1764" font-size="21" fill="#142D44" font-weight="700" text-anchor="start">条件唯一约束</text>
+<text x="320" y="1764" font-size="20" fill="#664B93" font-weight="700" text-anchor="start" class="code">M4</text>
+<text x="366" y="1764" font-size="18" fill="#4A6076" font-weight="400" text-anchor="start">同一举报人对同一目标最多一条待处理举报</text>
+<text x="975" y="1764" font-size="20" fill="#664B93" font-weight="700" text-anchor="start" class="code">M4</text>
+<text x="1021" y="1764" font-size="18" fill="#4A6076" font-weight="400" text-anchor="start">同一账号同类限制最多一条生效</text>
+<text x="1540" y="1764" font-size="20" fill="#A34B38" font-weight="700" text-anchor="start" class="code">M5</text>
+<text x="1586" y="1764" font-size="18" fill="#4A6076" font-weight="400" text-anchor="start">同一对用户最多一条待处理联系申请</text>
+<text x="2150" y="1764" font-size="20" fill="#315778" font-weight="700" text-anchor="start" class="code">M7</text>
+<text x="2196" y="1764" font-size="18" fill="#4A6076" font-weight="400" text-anchor="start">同一任务最多一条待处理取消申请和一条待处理纠纷</text>
+</svg>
