@@ -28,8 +28,7 @@ erDiagram
     }
     CheckInRecord {
         bigint id PK
-        bigint pet_id FK
-        bigint user_id FK "与业务日期联合唯一"
+        bigint pet_id FK "与业务日期联合唯一"
         date business_date "北京时间"
         bigint growth_delta
         string rule_version FK

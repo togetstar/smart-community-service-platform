@@ -1,0 +1,17 @@
+erDiagram
+    USER_ACCOUNT ||--o{ NOTIFICATION : receives
+    USER_ACCOUNT {
+        bigint id PK
+    }
+    NOTIFICATION {
+        bigint id PK
+        bigint user_id FK "UK1 part 1"
+        varchar type "UK1 part 2"
+        varchar event_id "UK1 part 3"
+        varchar title
+        varchar summary
+        varchar target_type
+        bigint target_id
+        timestamp read_at "nullable"
+        timestamp created_at
+    }

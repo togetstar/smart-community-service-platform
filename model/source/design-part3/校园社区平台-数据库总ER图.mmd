@@ -1,0 +1,378 @@
+erDiagram
+    direction LR
+    %% 校园社区平台 · M1–M8 数据库总 ER 图
+    %% unknown 表示 M2、M3 原图未注明字段类型。UK1 标记同表联合唯一键成员。
+    %% 实线表示外键参与主键，虚线表示外键不参与主键。多态引用不连物理外键。
+
+    %% M1 访问与账号
+
+    %% 登录会话
+    AuthSession {
+        bigint id PK
+        bigint user_id FK
+        varchar token_digest UK
+        varchar status
+        timestamp created_at
+        timestamp expires_at
+        timestamp invalidated_at
+    }
+    UserAccount ||..o{ AuthSession : "user_id"
+
+    %% 用户账号
+    UserAccount {
+        bigint id PK
+        timestamp rules_confirmed_at
+        timestamp opened_at
+        varchar email UK
+        timestamp verified_at
+        varchar password_hash
+        timestamp password_created_at
+        varchar nickname
+        varchar avatar_url
+        varchar bio
+        timestamp profile_updated_at
+    }
+
+    %% 邮箱验证码
+    EmailVerificationChallenge {
+        bigint id PK
+        varchar email
+        varchar code_digest
+        varchar status
+        integer failed_attempts
+        timestamp created_at
+        timestamp expires_at
+        timestamp consumed_at
+    }
+
+    %% M2 板块与帖子
+
+    %% 话题板块
+    Board {
+        unknown id PK
+        unknown name
+        unknown status
+        unknown sort_order
+    }
+
+    %% 帖子
+    Post {
+        unknown id PK
+        unknown board_id FK
+        unknown author_id FK "UK1"
+        unknown idempotency_key "UK1"
+        unknown payload_hash
+        unknown title
+        unknown body
+        unknown status
+        unknown comments_enabled
+        unknown is_anonymous
+        unknown anonymous_alias
+        unknown published_at
+        unknown updated_at
+        unknown removed_by FK "可空"
+        unknown removed_at
+        unknown remove_reason
+    }
+    Board ||..o{ Post : "board_id"
+    UserAccount ||..o{ Post : "author_id"
+    UserAccount |o..o{ Post : "removed_by"
+
+    %% M3 互动与收藏
+
+    %% 点赞
+    PostLike {
+        unknown post_id PK, FK
+        unknown user_id PK, FK
+        unknown created_at
+    }
+    Post ||--o{ PostLike : "post_id"
+    UserAccount ||--o{ PostLike : "user_id"
+
+    %% 收藏
+    Favorite {
+        unknown post_id PK, FK
+        unknown user_id PK, FK
+        unknown created_at
+    }
+    Post ||--o{ Favorite : "post_id"
+    UserAccount ||--o{ Favorite : "user_id"
+
+    %% 评论
+    Comment {
+        unknown id PK
+        unknown post_id FK
+        unknown author_id FK
+        unknown body
+        unknown status
+        unknown created_at
+        unknown removed_by FK "可空"
+        unknown removed_at
+        unknown remove_reason
+    }
+    Post ||..o{ Comment : "post_id"
+    UserAccount ||..o{ Comment : "author_id"
+    UserAccount |o..o{ Comment : "removed_by"
+
+    %% M4 社区治理与权限
+
+    %% 举报
+    %% 同一举报人对同一目标最多一条待处理举报
+    Report {
+        bigint id PK
+        bigint reporter_id FK
+        varchar target_type
+        bigint target_id "按 target_type 引用帖子、评论"
+        varchar reason
+        varchar detail
+        varchar conclusion
+        varchar action
+        bigint operator_id FK "可空"
+        timestamp created_at
+        timestamp processed_at
+    }
+    UserAccount ||..o{ Report : "reporter_id"
+    UserAccount |o..o{ Report : "operator_id"
+
+    %% 管理审计日志
+    AdminAuditLog {
+        bigint id PK
+        bigint operator_id FK
+        varchar action
+        varchar target_type
+        bigint target_id "按 target_type 引用举报、帖子、评论、账号、板块、任务纠纷"
+        varchar reason
+        text extra_json
+        timestamp created_at
+    }
+    UserAccount ||..o{ AdminAuditLog : "operator_id"
+
+    %% 账号限制
+    %% 同一账号同类限制最多一条生效
+    UserRestriction {
+        bigint id PK
+        bigint user_id FK
+        varchar type
+        varchar reason
+        timestamp start_at
+        timestamp end_at
+        varchar status
+        bigint created_by FK
+        timestamp revoked_at
+        bigint revoked_by FK "可空"
+        timestamp created_at
+    }
+    UserAccount ||..o{ UserRestriction : "user_id"
+    UserAccount ||..o{ UserRestriction : "created_by"
+    UserAccount |o..o{ UserRestriction : "revoked_by"
+
+    %% 权限
+    Permission {
+        bigint id PK
+        varchar code UK
+        varchar name
+    }
+
+    %% 角色权限
+    RolePermission {
+        bigint role_id PK, FK
+        bigint permission_id PK, FK
+    }
+    Role ||--o{ RolePermission : "role_id"
+    Permission ||--o{ RolePermission : "permission_id"
+
+    %% 角色
+    Role {
+        bigint id PK
+        varchar name
+    }
+
+    %% 用户角色
+    UserRole {
+        bigint user_id PK, FK
+        bigint role_id PK, FK
+    }
+    UserAccount ||--o{ UserRole : "user_id"
+    Role ||--o{ UserRole : "role_id"
+
+    %% M5 私信
+
+    %% 联系申请
+    %% 同一对用户最多一条待处理联系申请
+    ContactRequest {
+        bigint id PK
+        bigint requester_id FK
+        bigint recipient_id FK
+        varchar status
+        timestamp created_at
+        timestamp responded_at
+    }
+    UserAccount ||..o{ ContactRequest : "requester_id"
+    UserAccount ||..o{ ContactRequest : "recipient_id"
+
+    %% 联系关系
+    ContactRelationship {
+        bigint id PK
+        bigint user_a_id FK "UK1"
+        bigint user_b_id FK "UK1"
+        varchar status
+        timestamp created_at
+        timestamp established_at
+        timestamp terminated_at
+        bigint terminated_by FK "可空"
+    }
+    UserAccount ||..o{ ContactRelationship : "user_a_id"
+    UserAccount ||..o{ ContactRelationship : "user_b_id"
+    UserAccount |o..o{ ContactRelationship : "terminated_by"
+
+    %% 私信消息
+    PrivateMessage {
+        bigint id PK
+        bigint contact_id FK
+        bigint sender_id FK
+        text body
+        timestamp sent_at
+    }
+    ContactRelationship ||..o{ PrivateMessage : "contact_id"
+    UserAccount ||..o{ PrivateMessage : "sender_id"
+
+    %% M6 站内通知
+
+    %% 站内通知
+    Notification {
+        bigint id PK
+        bigint user_id FK "UK1"
+        varchar type "UK1"
+        varchar event_id "UK1"
+        varchar title
+        varchar summary
+        varchar target_type
+        bigint target_id "按 target_type 引用帖子、联系申请、跑腿任务、举报、账号限制"
+        timestamp read_at
+        timestamp created_at
+    }
+    UserAccount ||..o{ Notification : "user_id"
+
+    %% M7 跑腿任务
+
+    %% 跑腿任务
+    ErrandTask {
+        bigint id PK
+        bigint publisher_id FK "UK1"
+        string request_key "UK1"
+        string payload_hash
+        bigint acceptor_id FK "可空"
+        string summary
+        text content
+        text private_handover
+        bigint reward_cents
+        timestamp deadline_at
+        string status
+        bigint version
+        timestamp created_at
+        timestamp accepted_at
+        timestamp submitted_at
+        timestamp completed_at
+        timestamp cancelled_at
+        timestamp expired_at
+    }
+    UserAccount ||..o{ ErrandTask : "publisher_id"
+    UserAccount |o..o{ ErrandTask : "acceptor_id"
+
+    %% 取消申请
+    %% 同一任务最多一条待处理取消申请
+    CancellationRequest {
+        bigint id PK
+        bigint task_id FK
+        bigint requester_id FK
+        string reason
+        string status
+        timestamp created_at
+        timestamp expires_at
+        timestamp responded_at
+        bigint closed_by FK "可空"
+        timestamp closed_at
+        string close_reason
+    }
+    ErrandTask ||..o{ CancellationRequest : "task_id"
+    UserAccount ||..o{ CancellationRequest : "requester_id"
+    UserAccount |o..o{ CancellationRequest : "closed_by"
+
+    %% 任务纠纷
+    %% 同一任务最多一条待处理纠纷
+    TaskDispute {
+        bigint id PK
+        bigint task_id FK
+        bigint submitter_id FK
+        string status
+        timestamp created_at
+    }
+    ErrandTask ||..o{ TaskDispute : "task_id"
+    UserAccount ||..o{ TaskDispute : "submitter_id"
+
+    %% 纠纷处理结果
+    DisputeHandlingRecord {
+        bigint id PK
+        bigint dispute_id FK, UK
+        bigint operator_id FK
+        text opinion
+        text reason
+        string confirmation_ref
+        string before_status
+        string after_status
+        timestamp handled_at
+    }
+    TaskDispute ||..o| DisputeHandlingRecord : "dispute_id"
+    UserAccount ||..o{ DisputeHandlingRecord : "operator_id"
+
+    %% 纠纷发言
+    DisputeMessage {
+        bigint id PK
+        bigint dispute_id FK
+        bigint sender_id FK
+        text content
+        timestamp created_at
+    }
+    TaskDispute ||..|{ DisputeMessage : "dispute_id"
+    UserAccount ||..|{ DisputeMessage : "sender_id"
+
+    %% M8 虚拟宠物
+
+    %% 虚拟宠物
+    Pet {
+        bigint id PK
+        bigint user_id FK, UK
+        bigint growth_value
+        string rule_version FK
+        timestamp created_at
+    }
+    UserAccount ||..o| Pet : "user_id"
+    GrowthRule ||..o{ Pet : "rule_version"
+
+    %% 签到记录
+    CheckInRecord {
+        bigint id PK
+        bigint pet_id FK "UK1"
+        date business_date "UK1"
+        bigint growth_delta
+        string rule_version FK
+        timestamp created_at
+    }
+    Pet ||..o{ CheckInRecord : "pet_id"
+    GrowthRule ||..o{ CheckInRecord : "rule_version"
+
+    %% 成长规则
+    GrowthRule {
+        string version PK
+        bigint daily_growth
+        text description
+    }
+
+    %% 成长阶段
+    GrowthStage {
+        string rule_version PK, FK "UK1"
+        int stage_order PK
+        string name
+        bigint minimum_growth "UK1"
+    }
+    GrowthRule ||--|{ GrowthStage : "rule_version"

@@ -4,8 +4,7 @@ erDiagram
     USER_ACCOUNT ||--o{ CONTACT_RELATIONSHIP : participates_as_a
     USER_ACCOUNT ||--o{ CONTACT_RELATIONSHIP : participates_as_b
     USER_ACCOUNT |o--o{ CONTACT_RELATIONSHIP : terminates
-    CONTACT_RELATIONSHIP ||--|| CONVERSATION : owns
-    CONVERSATION ||--o{ PRIVATE_MESSAGE : contains
+    CONTACT_RELATIONSHIP ||--o{ PRIVATE_MESSAGE : contains
     USER_ACCOUNT ||--o{ PRIVATE_MESSAGE : sends
 
     USER_ACCOUNT {
@@ -24,18 +23,14 @@ erDiagram
         bigint user_a_id FK
         bigint user_b_id FK
         varchar status "ACTIVE or TERMINATED"
+        timestamp created_at
         timestamp established_at "start of current or most recent active period"
         timestamp terminated_at "nullable"
         bigint terminated_by FK "nullable"
     }
-    CONVERSATION {
-        bigint id PK
-        bigint contact_id FK, UK
-        timestamp created_at
-    }
     PRIVATE_MESSAGE {
         bigint id PK
-        bigint conversation_id FK
+        bigint contact_id FK
         bigint sender_id FK
         text body
         timestamp sent_at
