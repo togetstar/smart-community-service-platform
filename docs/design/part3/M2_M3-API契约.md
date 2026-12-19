@@ -1,6 +1,6 @@
 # 校园社区平台 M2/M3 API 契约
 
-**第 14 周 · v0.6，待联调评审**
+**v0.7 · 第 15 周补充评论通知失败返回，待联调评审**
 
 **配套材料**　[数据库 ER 设计](M2_M3-数据库ER设计.md) · [概要设计规约](M2_M3概要设计规约.md) · [ADR-001 应用架构](ADR-001-应用架构.md)
 
@@ -137,7 +137,7 @@
 | --- | --- | --- | --- |
 | FR-13 | `PUT /posts/{id}/like` 或 `DELETE /posts/{id}/like`，无正文 | `200 {liked,likeCount}` | `401 AUTH_REQUIRED`、`404 POST_UNAVAILABLE` |
 | FR-15 | `PUT /posts/{id}/comment-setting`，JSON `{commentsEnabled: boolean}` | `200 {commentsEnabled}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`404 POST_UNAVAILABLE`、`409 POST_NOT_EDITABLE` |
-| FR-14 | `POST /posts/{id}/comments`，JSON `{body: string}` | `201 {comment: CommentItem,commentCount}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 COMMENTING_RESTRICTED`、`404 POST_UNAVAILABLE`、`409 COMMENTS_CLOSED` |
+| FR-14、FR-29 对接 | `POST /posts/{id}/comments`，JSON `{body: string}` | `201 {comment: CommentItem,commentCount}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 COMMENTING_RESTRICTED`、`404 POST_UNAVAILABLE`、`409 COMMENTS_CLOSED`、`503 SERVICE_UNAVAILABLE` |
 | FR-16 | `DELETE /comments/{id}`，无正文 | 父帖可见为 `200 {commentCount}`，父帖失效为 `204` | `401 AUTH_REQUIRED`、`404 COMMENT_UNAVAILABLE` |
 | FR-23 | `PUT /posts/{id}/favorite` 或 `DELETE /posts/{id}/favorite`，无正文 | `200 {favorited}` | `401 AUTH_REQUIRED`，新增时父帖不可见为 `404 POST_UNAVAILABLE` |
 | FR-23 | `GET /me/favorites`，可选 `page`、`pageSize` | `200 Page<FavoriteItem>` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED` |
@@ -179,6 +179,7 @@
 | 409 | `COMMENTS_CLOSED` | 发表评论前父帖仍可见但评论开关关闭。例：`该帖已关闭评论` |
 | 409 | `IDEMPOTENCY_CONFLICT` | 同一账号用已成功的键提交不同内容。例：`同一提交键已用于其他内容` |
 | 503 | `SUBMISSION_NOT_CONFIRMED` | 发布遇到临时存储故障且无法确认结果。例：`发布结果待确认，请使用原请求重试` |
+| 503 | `SERVICE_UNAVAILABLE` | 新增评论的通知写入失败，评论与本次通知整体回滚。例：`评论未保存，请稍后重试` |
 
 - 他人发送 `PATCH /posts/301`，响应为 `404 {"code":"POST_UNAVAILABLE","message":"帖子不存在或不可访问"}`。帖子下架后访问同一公开详情或提交新点赞也返回该响应。
 - 已登录但受限的学生发新帖，响应为 `403 {"code":"POSTING_RESTRICTED","message":"当前账号不可发帖"}`。个人草稿保留。
