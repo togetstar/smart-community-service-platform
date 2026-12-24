@@ -1,6 +1,6 @@
 # M7 跑腿任务与 M8 虚拟宠物 API 契约
 
-**第 14 周 · v0.6 · 待联调评审**　2026-12-17
+**第 15 周 · v0.7 · 待联调评审**　2026-12-24
 
 [数据库设计与 ER 图](M7_M8-数据库ER设计.md) · [分析模型 V2](../C-跑腿任务与虚拟宠物-设计初稿.md) · [SRS v1.1](../校园社区SRS-v1.1.md) · [公共格式参考](M2_M3-API契约.md)
 
@@ -62,7 +62,7 @@
 | FR-33 / 管理核查 | `GET /admin/errands/{id}/private-handover` | 200 `{privateHandover}` | 403 缺少 `errand:private:read` |
 | FR-35 / UC-42 | `GET /admin/errand-disputes`，可选 status 为 PENDING 或 RESOLVED | 200 Page<Dispute> | 403 无处理权限 |
 | FR-35 / UC-42 | `GET /admin/errand-disputes/{did}` | 200 `{dispute,task}`，task 为 Progress | 403 无处理权限，404 不存在 |
-| FR-35 / UC-42 | `POST /admin/errand-disputes/{did}/resolution`，见下例 | 200 `{dispute,task}`，纠纷变为 RESOLVED | 403 无权，409 已处理、版本过时或非法调整 |
+| FR-35 / UC-42 | `POST /admin/errand-disputes/{did}/resolution`，见下例 | 200 `{dispute,task}`，纠纷变为 RESOLVED | 400 缺少必填项或格式错误，403 无权，409 已处理、任务版本或消息数变化、非法调整 |
 
 **纠纷对话**　创建时 `description` 作为首条发言。后续双方交替或连续发言，管理员只读对话并通过结案接口填写唯一处理意见。消息 `DisputeMessage` 含 `id, disputeId, senderId, senderRole, content, createdAt`。发送人取会话，参与者和管理员查询及新增响应中的 `senderRole` 均由 senderId 与任务双方匹配得出，取 `PUBLISHER` 或 `ACCEPTOR`。客户端不得指定身份或角色，正文去除首尾空白后不能为空。读取按创建时间、消息 ID 升序分页，结案后保留可读历史。任务、纠纷与消息的归属逐层校验。
 
@@ -72,7 +72,7 @@
 | FR-35 / UC-39 | `POST /disputes/{did}/messages`，`{"content":"我已交给值班人员"}` | 201 DisputeMessage | 400 空内容，404 非参与者或关联不符，409 DISPUTE_CONFLICT 已结案 |
 | FR-35 / UC-42 | `GET /admin/errand-disputes/{did}/messages`，可选 page、pageSize | 200 Page<DisputeMessage> | 403 无处理权限，404 不存在 |
 
-**取消规则**　reason 为非空字符串。仅 PENDING 允许发起人撤回或指定答复人答复。发起人重试已有 PENDING 返回 200 原申请。双方从任务详情获取关联号，`GET /errands/{id}` 对参与者额外返回 `pendingCancellationId` 和 `disputeIds`，无记录时分别为 null 和空数组。申请、答复和完成共用任务锁。只有 APPROVED 同时取消任务。REJECTED、WITHDRAWN、TIMED_OUT 均保留进度。锁内先核对归属和操作人。已同意或拒绝的申请即使过了期限，原答复人重发相同决定仍返回原决定，冲突答复返回 409。仅 PENDING 到期转为 TIMED_OUT，迟到答复返回 409。授权结案使仍有效的申请变为 CLOSED。
+**取消规则**　reason 为非空字符串。仅 PENDING 允许发起人撤回或指定答复人答复。有效期内发起人重试已有 PENDING 返回 200 原申请。申请到期后，双方均可在任务仍为已接单或待确认时重新申请。锁内先将到期记录转为 TIMED_OUT，再以新编号和新期限创建申请，返回 201。对旧编号的迟到操作不影响新申请。双方从任务详情获取关联号，`GET /errands/{id}` 对参与者额外返回 `pendingCancellationId` 和 `disputeIds`，无记录时分别为 null 和空数组。申请、答复和完成共用任务锁。只有 APPROVED 同时取消任务。REJECTED、WITHDRAWN、TIMED_OUT 均保留进度。锁内先核对归属和操作人。已同意或拒绝的申请即使过了期限，原答复人重发相同决定仍返回原决定，冲突答复返回 409。仅 PENDING 到期转为 TIMED_OUT，迟到答复返回 409。授权结案使仍有效的申请变为 CLOSED。
 
 **答复示例**　指定答复人向 `POST /cancellations/51/decision` 提交 `{"decision":"REJECT"}`，返回 200，任务仍为已接单。
 
@@ -80,11 +80,13 @@
 {"requestId":"51","status":"REJECTED","reason":"时间变更","viewerRole":"RESPONDER","expiresAt":"2026-12-19T08:00:00Z","task":{"taskId":"701","status":"ACCEPTED","version":2}}
 ```
 
-**处置示例**　管理员先取得任务版本，再调用 `POST /admin/errand-disputes/901/resolution`。
+**处置示例**　管理员先取得任务版本，按页读完对话，按消息 ID 去重后共看到 2 条发言（含首条描述），再调用 `POST /admin/errand-disputes/901/resolution`。
 
 ```json
-{"opinion":"双方已核对交接记录，按原进度继续。","action":"NONE","expectedVersion":2}
+{"opinion":"双方已核对交接记录，按原进度继续。","action":"NONE","expectedVersion":2,"expectedMessageCount":2}
 ```
+
+结案必填 `expectedVersion` 和 `expectedMessageCount`。后者为管理员本次已查看的消息总数，必须是正整数。消息仅追加，发言与结案共用任务和纠纷锁。服务端锁内复核当前消息数，若与请求不符，即使任务版本未变也返回 409 DISPUTE_CONFLICT，不写入结案、审计或通知。客户端保留草稿，提示管理员查看新发言后重新提交。
 
 管理纠纷入口均实时检查 `errand:dispute:handle`。意见非空，NONE 不变更任务，意见兼作结案理由。提案中仅允许另有 `errand:state:adjust` 权限者用 COMPLETE 将待确认任务结案，必须附非空 `reason` 和经核实的发布者确认依据 `confirmationRef`。禁止单方取消或恢复终态。处理记录、状态、审计和双方通知同事务写入。
 
@@ -112,7 +114,7 @@
 | 401 | `AUTH_REQUIRED` 会话无效 |
 | 403 | `FORBIDDEN` 无发布权限或操作角色不符，管理权限不足统一为 `PERMISSION_DENIED` |
 | 404 | `RESOURCE_UNAVAILABLE` 目标不存在、非参与者访问私有资源或执行参与者专属操作、子资源归属不符，`PET_NOT_FOUND` 尚无宠物 |
-| 409 | `IDEMPOTENCY_CONFLICT` 同键改内容，`TASK_STATE_CONFLICT` 不可接取或进度不符，`CANCELLATION_PENDING` 有待处理申请，`CANCELLATION_CLOSED` 申请已失效，`DISPUTE_CONFLICT` 重复结案或版本冲突，`PET_NOT_INITIALIZED` 未初始化就签到 |
+| 409 | `IDEMPOTENCY_CONFLICT` 同键改内容，`TASK_STATE_CONFLICT` 不可接取或进度不符，`CANCELLATION_PENDING` 有待处理申请，`CANCELLATION_CLOSED` 申请已失效，`DISPUTE_CONFLICT` 已结案、任务版本冲突或消息数变化，`PET_NOT_INITIALIZED` 未初始化就签到 |
 | 503 | `SUBMISSION_NOT_CONFIRMED` 发布结果未知，`SERVICE_UNAVAILABLE` 临时存储故障、审计或通知写入失败 |
 
 - M1 的 `AuthContext.requireUser(session)` 返回 CurrentUser，取其 userId。M7/M8 按当前身份判断资源归属，管理操作经共享权限服务实时检查。M7 发布重试沿用 [M2 契约](M2_M3-API契约.md) 的键格式和冲突码。分析图中的 IDEMPOTENCY_KEY_REUSED 在 HTTP 层统一为 IDEMPOTENCY_CONFLICT。
@@ -148,4 +150,5 @@
 
 | 版本 | 评审范围 | Issue / PR | 日期与评审人 | 问题及修改依据 | 结论与人工签字 |
 | --- | --- | --- | --- | --- | --- |
+| v0.7 | #216，补充 M7 超时重申请语义及结案必填消息数 | 待关联 | 待评审 | 待记录 | 未签字 |
 | v0.6 | 24 个接口的权限、幂等、错误码与跨模块约定 | 待关联 | 待评审 | 待记录 | 未签字 |
