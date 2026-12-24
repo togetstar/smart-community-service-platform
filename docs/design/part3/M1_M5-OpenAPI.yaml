@@ -348,6 +348,23 @@ paths:
               example:
                 code: CONTACT_ALREADY_ACTIVE
                 message: "已建立联系"
+        "503":
+          description: "站内通知写入失败，新申请与通知一并回滚"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [SERVICE_UNAVAILABLE]
+                  message:
+                    type: string
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: "暂时无法提交联系申请，请稍后重试"
   /me/contact-requests:
     get:
       tags: ["M5 私信"]
