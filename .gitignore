@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+src/backend/target/
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/test-results/
+src/frontend/playwright-report/
