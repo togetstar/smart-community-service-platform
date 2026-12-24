@@ -1,27 +1,32 @@
 digraph deployment {
-  graph [rankdir=TB, bgcolor="white", pad=0.26, ranksep=0.64, nodesep=0.6, fontname="Microsoft YaHei"]
-  node [shape=box, style="rounded,filled", color="#88a4ba", fillcolor="#eef5fb", fontcolor="#18354b", fontname="Microsoft YaHei", margin="0.42,0.16"]
-  edge [color="#60768b", fontcolor="#355573", fontname="Microsoft YaHei", fontsize=10, arrowsize=0.7]
+  graph [newrank=true, rankdir=TB, bgcolor="white", pad=0.28, ranksep=0.48, nodesep=0.52,
+         fontname="Microsoft YaHei", fontcolor="#173650", fontsize=14, labelloc=t]
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=13,
+        margin="0.25,0.13", color="#7695b3", fillcolor="#ffffff", fontcolor="#173650", width=3.4]
+  edge [color="#486580", fontcolor="#355573", fontname="Microsoft YaHei", fontsize=11, arrowsize=0.7]
 
-  client [label="客户端 · 电脑浏览器\n访问社区 Web 页面"]
+  client [label="电脑浏览器\n访客、学生、管理员", fillcolor="#edf3fa"]
   subgraph cluster_server {
-    label="应用服务器（教学环境提案）"
-    style=rounded
-    color="#a8bac9"
-    margin=20
-    ingress [label="公网入口\n静态 Web 资源与反向代理"]
-    app [label="应用进程 · M1–M8\nM2/M3 与账号、治理在进程内联调", fillcolor="#dceefd", color="#2f75af"]
-    ingress -> app [label="本机回环 / HTTP"]
+    labeljust=l label="        教学应用主机"
+    style="rounded,filled" color="#a3bfdc" fillcolor="#f1f7fe" margin=16
+    ingress [label="Nginx   ·   仅开放 HTTPS 443\nVue 静态资源与反向代理", width=4]
+    app [label="Spring Boot   ·   Java 21\nM1–M8 模块化单体，共用一个进程", width=4,
+         fillcolor="#194875", color="#194875", fontcolor="white"]
+    ingress -> app [label="  /api 原路径转发\n      HTTP   127.0.0.1:8080"]
   }
   subgraph cluster_data {
-    label="数据网段 · 仅应用主机可达"
-    style=rounded
-    color="#a8bac9"
-    margin=20
-    store [shape=cylinder, label="数据库服务器\n关系库"]
-    backup [label="受限备份存储"]
-    store -> backup [label="计划备份", style=dashed]
+    labeljust=l label="        数据私网"
+    style="rounded,filled" color="#8fc8bc" fillcolor="#effaf7" margin=16
+    store [shape=cylinder, label="MySQL 8.4   ·   InnoDB\n八个模块共用一个业务库", color="#438b7b"]
+    backup [label="独立备份存储\n仅备份与恢复账号可访问", color="#438b7b"]
+    store -> backup [label="   备份 SFTP 22", style=dashed]
   }
-  client -> ingress [label="HTTPS 443"]
-  app -> store [label="私网 / 数据库协议"]
+  mail [label="外部邮件服务商\n投递账号验证码", fillcolor="#fff6e7", color="#c68d40"]
+  restore [label="隔离恢复环境\n核对记录、关联与登录", fillcolor="#effaf7", color="#438b7b"]
+  client -> ingress [label="  HTTPS 443"]
+  app -> store [label="   MySQL 3306"]
+  app -> mail [label="      M1 出站 SMTP 587\n      STARTTLS（拟用）", color="#a16b23"]
+  backup -> restore [label="  SFTP 22   ·   恢复演练", style=dashed]
+  {rank=same; store; mail}
+  {rank=same; backup; restore}
 }
