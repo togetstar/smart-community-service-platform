@@ -1,6 +1,6 @@
 # 校园社区平台 M2/M3 API 契约
 
-**v0.7 · 第 15 周补充评论通知失败返回，待联调评审**
+**v0.8 · 第 15 周对齐 M4/M6 进程内调用，待联调评审**
 
 **配套材料**　[数据库 ER 设计](M2_M3-数据库ER设计.md) · [概要设计规约](M2_M3概要设计规约.md) · [ADR-001 应用架构](ADR-001-应用架构.md)
 
@@ -56,7 +56,7 @@
   "items": [{
     "id":"301", "title":"自习室开放时间", "board":{"id":"12","name":"校园问答"},
     "publishedAt":"2026-12-10T08:30:00Z",
-    "author":{"kind":"ANONYMOUS","displayName":"匿名用户"},
+    "author":{"kind":"ANONYMOUS","displayName":"匿名用户-7K3F"},
     "likeCount":2, "commentCount":1
   }],
   "page":1, "pageSize":20, "hasNext":false
@@ -69,7 +69,7 @@
 {
   "id":"301", "title":"自习室开放时间", "body":"周末几点开门？",
   "board":{"id":"12","name":"校园问答"}, "publishedAt":"2026-12-10T08:30:00Z",
-  "author":{"kind":"ANONYMOUS","displayName":"匿名用户"},
+  "author":{"kind":"ANONYMOUS","displayName":"匿名用户-7K3F"},
   "likeCount":2, "commentCount":1, "commentsEnabled":true,
   "comments":{
     "items":[{
@@ -188,19 +188,21 @@
 
 ## 5. 进程内模块调用
 
-以下调用名称是评审用的接口提案。跨模块写调用由业务入口开启事务，写锁和状态复核沿用该事务。
+以下为进程内开发接口，按 [M4/M6 详细设计 PR #225](https://github.com/togetstar/smart-community-service-platform/pull/225) 对齐。跨模块写调用由业务入口开启事务，写锁和状态复核沿用该事务。正式 Bean 接线和签名由模块负责人在联调时确认。
 
 | 调用方 → 提供方 | 输入与输出 | 约束 |
 | --- | --- | --- |
 | M2/M3 → M1 会话与公开资料 | 会话 → `userId` 或无有效会话。账号 ID → 具名作者的 userId 与公开展示名。 | 普通作者只选取公开字段，写操作的操作者来自有效会话。 |
 | M2/M3 → M4 操作限制 | `RestrictionService.currentRestriction(userId, type)` → 有效限制对象（理由、startAt、endAt）或空，type 为 POST 或 COMMENT。 | 发帖首次提交或新增评论时校验有效限制，成功发帖回放只要求身份有效。 |
-| M3 → M6 评论通知 | 新增评论时按 [M6 契约](M6-API契约.md) 同事务写入 COMMENT 通知，接收人为帖主，目标为父帖。 | 使用评论 ID 去重，通知写入失败则评论一起回滚。 |
+| M3 → M6 评论通知 | `notify(eventId, "COMMENT", [post.authorId], "POST", targetId, payload)`，其中 `eventId` 与 `targetId` 分别为评论和父帖 ID 的十进制字符串，`payload = {commentId: eventId, postId: targetId}`。 | 接收人为真实帖主，含自评。M6 在来源事务中去重写入，失败由 M3 回滚并返回 `503 SERVICE_UNAVAILABLE`。payload 不含正文或匿名映射。 |
+| M6 → M2 POST 目标复核 | `PostService.batchGetPublicSummaries([postId])` 检查是否包含目标 ID。 | 每次跳转读取当前公开状态。缺项由 M6 返回 `404 TARGET_UNAVAILABLE`，不修改通知已读状态。 |
 | M2 → M3 互动查询 | `batchGetCounts(postIds)` → 每帖计数。`getVisibleComments(postId,page)` → 评论页。`hasLiked(userId,postId)` → 布尔。 | M2 先确认父帖公开，并在同一读取快照中取互动信息。 |
 | M3 → M2 帖子状态 | `lockPostForWrite(postId)` → 锁定的父帖状态、作者和开关。`batchGetPublicSummaries(postIds)` → 按 ID 索引的可见摘要。 | 管理状态由 M2 写入。M3 收藏列表把摘要缺失项映射为失效占位。 |
 | M3 → M2 评论开关写入（FR-15） | `setCommentsEnabledLocked(post, enabled)` 接收已锁定的父帖和布尔值，返回写入后的 `commentsEnabled`（布尔值）。 | M3 先校验有效会话，再用 `lockPostForWrite(postId)` 锁定父帖。父帖不存在或非本人时返回 `404 POST_UNAVAILABLE`，本人帖已失效时返回 `409 POST_NOT_EDITABLE`。校验通过后，M2 在同一事务中只更新该帖的 `comments_enabled`，已有评论继续按可见规则读取。 |
 | M2 → M3 收藏状态 | `hasFavorited(userId,postId)` → 布尔。 | 只查询 M3 所属收藏表。 |
-| M2 → M4 匿名展示 | `projectAnonymousAuthor(alias)` → `AuthorView`。 | 仅传入公开别名，投影不读取真实作者，也不回查公开详情。 |
-| M4 → M2/M3 处置服务 | `PostMutationService.hide(postId,operatorId,reason)` / `CommentModerationService.hide(commentId,operatorId,reason)` → 处置结果。 | 处置由数据归属模块加锁和更新。M4 校验授权并负责审计。 |
-| M4 → M2 授权追溯 | `PostService.getRealAuthor(postId)` → 可追溯帖的内部作者 ID。 | 授权、理由和留痕沿用 M4 草稿。管理员接口字段及公开匿名标识规则由对应负责人确认。 |
+| M2 → M4 匿名生成与展示 | `generateAlias()` → `匿名用户-XXXX`；`projectAnonymousAuthor(alias)` → `{kind:"ANONYMOUS",displayName}`。 | 随机后缀为 4 位大写字母或数字，发布事务内生成并持久化，不接收账号 ID。公开投影只传已保存的别名，空别名回退为“匿名用户”。 |
+| M4 → M2/M3 内容核查 | M2 `PostService`、M3 `InteractionService` 各提供 `getModerationTarget(id)` / `batchGetModerationTargets(ids)` → 单条可空 / 按 ID 索引的核查记录。 | 含状态、摘要、内部作者 ID、匿名标记与别名。隐藏记录可核查，删除记录仅提供状态与内部元数据，摘要为空。作者 ID 只用于自举报校验，管理或公众响应不得透传。 |
+| M4 → M2/M3 处置服务 | `PostService.hide(postId,operatorId,reason)` / `InteractionService.hideComment(commentId,operatorId,reason)` → `HideResult{finalStatus,changed}`。 | 处置按 Post → Comment 锁序加入 M4 事务。新隐藏为 `HIDDEN,true`，已隐藏为 `HIDDEN,false`，已删除或缺失为 `DELETED,false` 或 `MISSING,false`。M4 负责授权、有效动作判定、审计。 |
+| M4 → M2 授权追溯 | `PostService.getRealAuthor(postId)` → 可追溯帖的内部作者 ID。 | M4 负责权限、理由和同事务审计，按 `{userId,nickname}` 投影响应。可追溯帖包含隐藏和删除状态。 |
 
-FR-21 板块维护管理 API 由 M4 负责授权与审计，M2 提供实际板块写入服务。M4 调用 M2 的 `BoardAdminService.create/update/disable`，管理路由见 [M4 契约](M4-API契约.md)。停用操作须与发布、迁板使用同一板块写锁。
+FR-21 板块维护管理 API 由 M4 负责授权与审计。M2 的 `BoardAdminService.create/update/disable` 提供实际写入，`listAdminBoards(status,page)` 支持可选 ACTIVE/DISABLED 筛选，默认包含两类板块，按 sortOrder、ID 升序分页。公开 `GET /boards` 只返回启用项。停用与发布、迁板使用同一板块写锁，管理路由见 [M4 契约](M4-API契约.md)。

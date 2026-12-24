@@ -1,7 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import BoardList from '../modules/post/BoardList.vue'
+import Feed from '../modules/forum/Feed.vue'
 
-export const router = createRouter({
+export default createRouter({
   history: createWebHistory(),
-  routes: [{ path: '/', component: BoardList }],
+  routes: [
+    { path: '/', component: Feed },
+    { path: '/posts/new', component: () => import('../modules/forum/Editor.vue') },
+    { path: '/posts/:id/edit', component: () => import('../modules/forum/Editor.vue') },
+    { path: '/posts/:id', component: () => import('../modules/forum/Detail.vue') },
+    { path: '/me/posts', component: () => import('../modules/forum/PersonalPosts.vue') },
+    { path: '/me/favorites', component: () => import('../modules/forum/Favorites.vue') },
+  ],
 })

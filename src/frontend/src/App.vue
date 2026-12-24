@@ -1,11 +1,22 @@
-<template>
-  <RouterView />
-</template>
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useSession } from './stores/session'
+const session = useSession()
+onMounted(() => { void session.refresh().catch(() => {}) })
+</script>
 
-<style>
-:root { font: 16px/1.6 system-ui, sans-serif; color: #173047; background: #f1f7fb; }
-body { margin: 0; }
-main { max-width: 42rem; margin: 3rem auto; padding: 1.5rem; }
-section { padding: 1.5rem; border-radius: 0.75rem; background: white; }
-ul { padding-inline-start: 1.5rem; }
-</style>
+<template>
+  <header class="site-header">
+    <div class="header-inner">
+      <RouterLink class="brand" to="/">校园社区</RouterLink>
+      <nav>
+        <RouterLink to="/">帖子广场</RouterLink>
+        <RouterLink to="/me/posts">我的帖子</RouterLink>
+        <RouterLink to="/me/favorites">我的收藏</RouterLink>
+      </nav>
+      <span class="session">{{ session.user?.nickname ?? '访客' }}</span>
+      <RouterLink class="primary-link" to="/posts/new">发布帖子</RouterLink>
+    </div>
+  </header>
+  <main class="main"><RouterView :key="$route.path" /></main>
+</template>
