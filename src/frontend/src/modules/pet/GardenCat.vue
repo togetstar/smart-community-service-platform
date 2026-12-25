@@ -44,8 +44,8 @@ defineProps<{ stage?: string; happy?: boolean }>()
 <style scoped>
 .garden { display: grid; align-items: end; background: linear-gradient(#cde8f3,#fff7dc 75%); }
 svg { display: block; width: 100%; }
-@media (max-width: 680px) {
-  .garden { background: #d8eef3; }
-  svg { max-height: 235px; background: linear-gradient(#d8eef3 58%,#88c4a6 75%); }
+@media (max-width: 820px) {
+  .garden { background: linear-gradient(#cde8f3, #fff7dc 63%, #88c4a6 64%); }
+  svg { max-height: 235px; }
 }
 </style>

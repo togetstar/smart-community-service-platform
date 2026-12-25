@@ -4,6 +4,7 @@ import { ApiError } from '../../api/request'
 import { checkIn, displayDay, loadPet, type Pet } from '../../api/pet'
 import { useSession } from '../../stores/session'
 import GardenCat from './GardenCat.vue'
+import { IconRefresh, IconCheckCircle, IconBook } from '@arco-design/web-vue/es/icon'
 
 const session = useSession()
 const pet = ref<Pet>()
@@ -91,61 +92,74 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="pet-page">
-    <div class="section-heading">
-      <h1>我的宠物</h1>
-      <button class="refresh" type="button" :disabled="!!busy" @click="refresh()">刷新状态</button>
-    </div>
-    <section class="panel home" :aria-busy="!!busy">
-      <GardenCat :stage="pet?.stage" :happy="pet?.checkedInToday" />
-      <div v-if="pet" class="info">
-        <span class="badge">{{ pet.stage }}阶段</span>
-        <h2>校园小橘</h2>
-        <div class="stats">
-          <div>成长值<strong data-testid="growth">{{ pet.growthValue }}</strong></div>
-          <div>每日奖励<strong>+{{ pet.dailyGrowth }}</strong></div>
+  <section class="pet-page" aria-labelledby="pet-title">
+    <a-card :bordered="false" class="pet-home">
+      <template #title><h1 id="pet-title">我的宠物</h1></template>
+      <template #extra>
+        <a-button type="text" :disabled="!!busy" @click="refresh()">
+          <template #icon><icon-refresh /></template>刷新状态
+        </a-button>
+      </template>
+      <div class="pet-overview" :aria-busy="!!busy">
+        <GardenCat :stage="pet?.stage" :happy="pet?.checkedInToday" />
+        <div v-if="pet" class="info">
+          <div class="identity">
+            <h2>校园小橘</h2>
+            <a-tag color="orange">{{ pet.stage }}阶段</a-tag>
+          </div>
+          <dl class="metrics">
+            <div><dt>成长值</dt><dd data-testid="growth">{{ pet.growthValue }}</dd></div>
+            <div><dt>每日奖励</dt><dd>+{{ pet.dailyGrowth }}</dd></div>
+          </dl>
+          <a-button long size="large" :type="pet.checkedInToday ? 'secondary' : 'primary'"
+            :loading="busy === 'signing'" :disabled="!!busy || pet.checkedInToday" @click="sign">
+            <template v-if="pet.checkedInToday" #icon><icon-check-circle /></template>
+            {{ busy === 'signing' ? '正在签到…' : pet.checkedInToday ? '今日已签到' : '每日签到' }}
+          </a-button>
+          <p class="hint">{{ pet.checkedInToday ? '明天再来看看小橘吧。' : '每天可签到一次，北京时间零点更新。' }}</p>
         </div>
-        <button class="sign" type="button" :disabled="!!busy || pet.checkedInToday" @click="sign">
-          {{ busy === 'signing' ? '正在签到…' : pet.checkedInToday ? '今日已签到' : '每日签到' }}
-        </button>
-        <p class="muted">{{ pet.checkedInToday ? '明天再来看看小橘吧。' : '每天可签到一次，北京时间零点更新。' }}</p>
+        <div v-else class="info">
+          <a-skeleton v-if="busy" animation aria-label="正在读取成长记录"><a-skeleton-line :rows="4" /></a-skeleton>
+          <template v-else>
+            <h2>{{ guest ? '登录后查看你的宠物' : '暂时无法加载' }}</h2>
+            <p v-if="guest">登录后刷新此页，即可查看成长记录和签到。</p>
+            <RouterLink to="/">回到帖子广场</RouterLink>
+          </template>
+        </div>
       </div>
-      <div v-else class="info">
-        <h2>{{ guest ? '登录后查看你的宠物' : busy ? '正在读取成长记录…' : '暂时无法加载' }}</h2>
-        <p v-if="guest">登录后刷新此页，即可查看成长记录和签到。</p>
-        <RouterLink v-if="!busy" to="/">回到帖子广场</RouterLink>
-      </div>
-    </section>
-    <p v-if="notice" class="success" role="status">{{ notice }}</p>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <section v-if="pet" class="panel rules">
-      <h2>成长规则</h2>
-      <p>{{ pet.ruleDescription }}</p>
-      <small class="muted">按北京时间自然日计算 · 规则版本 {{ pet.ruleVersion }}</small>
-    </section>
-  </div>
+      <a-alert v-if="notice" type="success" role="status">{{ notice }}</a-alert>
+      <a-alert v-if="error" type="error" role="alert">{{ error }}</a-alert>
+    </a-card>
+    <a-card v-if="pet" :bordered="false">
+      <template #title><h2 class="rules"><icon-book />成长规则</h2></template>
+      <template #extra><span class="muted">规则版本 {{ pet.ruleVersion }}</span></template>
+      <p class="description">{{ pet.ruleDescription }}</p>
+    </a-card>
+  </section>
 </template>
 
 <style scoped>
-.pet-page { max-width: 880px; margin: auto; }
-.home { overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; }
-.info { align-self: center; padding: 36px; }
-.badge { display: inline-block; color: #87501a; background: #fff1d7; border-radius: 16px; padding: 3px 12px; font-size: 13px; }
-.info h2 { font-size: 26px; margin: 10px 0 18px; }
-.stats { display: flex; gap: 18%; color: #62718a; font-size: 14px; }
-.stats strong { display: block; color: #19345e; font-size: 28px; font-variant-numeric: tabular-nums; }
-button { font: inherit; cursor: pointer; }
-.refresh { color: #315ca8; background: transparent; border: none; padding: 6px 0; }
-.sign { width: 100%; padding: 11px; margin-top: 22px; color: white; border: none; background: #315ca8; border-radius: 8px; font-weight: 600; }
-.sign:hover:enabled { background: #244981; }
-button:disabled { cursor: default; color: #486581; }
-.sign:disabled { background: #eaf1f8; }
-.info p { margin: 10px 0 0; font-size: 14px; }
-.success { background: #e0f4eb; color: #205e47; padding: 10px 16px; border-radius: 8px; }
-.rules { margin-top: 18px; padding: 20px 26px; }
-.rules p { margin: 6px 0; }
-@media (max-width: 680px) {
-  .home { grid-template-columns: 1fr; }
-  .info { padding: 20px; }
+.pet-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  align-items: center;
+  line-height: 1.6;
+}
+.pet-overview :deep(.garden) { border-radius: 10px; overflow: hidden; }
+.info { padding: clamp(20px, 4vw, 48px); }
+.identity, .rules { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rules svg { color: rgb(var(--primary-6)); font-size: 18px; }
+.identity h2 { font-size: 24px; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0; }
+.metrics div + div { padding-left: 24px; border-left: 1px solid var(--color-border-2); }
+dt, .description, .info p { color: var(--color-text-2); }
+dd { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hint { text-align: center; margin: 10px 0 0; font-size: 13px; }
+.pet-home .arco-alert { margin: 16px 0 0; }
+.description { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  .pet-overview { grid-template-columns: minmax(0, 1fr); }
+  .info { padding: 20px 6px 6px; }
+  .metrics { margin: 16px 0; }
 }
 </style>

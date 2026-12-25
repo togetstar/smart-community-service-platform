@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 test('M8 访客只能看到登录提示', async ({ page }) => {
-  await page.goto('/me/pet')
+  await page.goto('/')
+  await page.getByRole('button', { name: '签到与成长' }).click()
   await expect(page.getByRole('heading', { name: '登录后查看你的宠物' })).toBeVisible()
   await expect(page.getByRole('button', { name: '每日签到' })).toHaveCount(0)
 })

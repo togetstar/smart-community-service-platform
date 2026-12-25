@@ -1,23 +1,21 @@
 .errands { overflow-wrap: anywhere; }
-.errands .card { background: white; border: 1px solid #e0e6f0; border-radius: 10px; }
+.errands .card { background: var(--color-bg-2); border-radius: 12px; padding: 20px; }
 .errands .split { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.errands .tabs { gap: 18px; border-bottom: 1px solid #dbe3f0; }
-.errands .tabs button { padding: 10px 4px; font: inherit; cursor: pointer; color: #54657f; background: none; border: none; border-bottom: 3px solid transparent; }
-.errands .tabs [aria-pressed=true] { color: #254e94; font-weight: bold; border-bottom-color: #315ca8; }
-.errands .filters { margin: 18px 0; }
-.errands .filters input { max-width: 148px; }
-.errands .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px,100%),1fr)); gap: 16px; }
-.errands .task-card { display: flex; flex-direction: column; padding: 20px; color: #19345e; }
-.errands .task-card:hover { border-color: #7294c4; text-decoration: none; }
-.errands h2 { font-size: 18px; margin: 12px 0; }
-.errands .task-card h2 { flex: 1; }
-.errands .split strong { color: #096955; font-size: 21px; }
-.errands .private { padding: 16px; background: #f0f5fc; border-radius: 8px; white-space: pre-wrap; }
-.errands input:not([type=checkbox]), .errands textarea, .errands select { font: inherit; padding: 8px 10px; color: #25324a; border: 1px solid #c7d1e0; background: white; border-radius: 6px; }
-.errands .editor-form input:not([type=checkbox]), .errands textarea { display: block; width: 100%; font-weight: normal; margin-top: 5px; resize: vertical; }
-.errands summary { cursor: pointer; color: #954636; }
+.errands .filters .arco-select, .errands .filters .arco-input-wrapper { width: 144px; }
+.errands .task-row { width: 100%; color: var(--color-text-1); }
+.errands .task-row:hover .post-title { color: rgb(var(--primary-6)); }
+.errands .split strong { color: rgb(var(--green-7)); font-size: 19px; white-space: nowrap; }
+.errands .private { padding: 16px; background: var(--color-fill-1); border-radius: 8px; white-space: pre-wrap; }
+.errands .deadline { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 2px; padding: 6px 12px; background: var(--color-fill-2); color: var(--color-text-1); font: inherit; }
+.errands .deadline:focus-visible { outline: 1px solid rgb(var(--primary-6)); }
+.errands .detail, .errands .arco-alert { margin-top: 16px; }
+.errands .editor-form { display: grid; gap: 12px; margin-top: 12px; }
+.errands .editor-form .arco-btn { justify-self: start; margin-top: 0; }
+.errands .comment { padding: 14px 0; border-top: 1px solid var(--color-border-2); }
+.errands summary { cursor: pointer; color: rgb(var(--red-6)); }
 @media (max-width: 560px) {
-  .errands .detail { padding: 16px; }
-  .errands .filters input { max-width: 43%; }
-  .errands .tabs { gap: 12px; }
+  .errands .filters .arco-input-wrapper { width: calc(50% - 6px); }
+  .errands .filters .arco-select { width: 100%; }
+  .errands .card { padding: 14px; }
+  .errands .arco-card-header { flex-wrap: wrap; gap: 8px; }
 }
