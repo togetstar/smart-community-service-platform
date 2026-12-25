@@ -11,6 +11,7 @@ onMounted(() => { void session.refresh().catch(() => {}) })
       <RouterLink class="brand" to="/">校园社区</RouterLink>
       <nav>
         <RouterLink to="/">帖子广场</RouterLink>
+        <RouterLink to="/errands">校园跑腿</RouterLink>
         <RouterLink to="/me/posts">我的帖子</RouterLink>
         <RouterLink to="/me/favorites">我的收藏</RouterLink>
         <RouterLink to="/me/pet">我的宠物</RouterLink>
@@ -19,5 +20,5 @@ onMounted(() => { void session.refresh().catch(() => {}) })
       <RouterLink class="primary-link" to="/posts/new">发布帖子</RouterLink>
     </div>
   </header>
-  <main class="main"><RouterView :key="$route.path" /></main>
+  <main class="main"><RouterView :key="$route.meta.errand ? [$route.path, session.user?.userId].join('/') : $route.path" /></main>
 </template>

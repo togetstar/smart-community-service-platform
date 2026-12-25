@@ -5,6 +5,13 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: Feed },
+    { path: '/errands', meta: { errand: true }, component: () => import('../modules/errand/ErrandHome.vue') },
+    { path: '/me/errands', meta: { errand: true }, component: () => import('../modules/errand/ErrandHome.vue') },
+    { path: '/errands/new', meta: { errand: true }, component: () => import('../modules/errand/Publish.vue') },
+    { path: '/errands/:id', meta: { errand: true }, component: () => import('../modules/errand/TaskDetail.vue') },
+    { path: '/disputes/:id', meta: { errand: true }, component: () => import('../modules/errand/Conversation.vue') },
+    { path: '/admin/errand-disputes', meta: { errand: true }, component: () => import('../modules/errand/CaseList.vue') },
+    { path: '/admin/errand-disputes/:id', meta: { errand: true }, component: () => import('../modules/errand/Conversation.vue') },
     { path: '/posts/new', component: () => import('../modules/forum/Editor.vue') },
     { path: '/posts/:id/edit', component: () => import('../modules/forum/Editor.vue') },
     { path: '/posts/:id', component: () => import('../modules/forum/Detail.vue') },
