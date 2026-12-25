@@ -15,6 +15,7 @@ export default createRouter({
     { path: '/posts/new', component: () => import('../modules/forum/Editor.vue') },
     { path: '/posts/:id/edit', component: () => import('../modules/forum/Editor.vue') },
     { path: '/posts/:id', component: () => import('../modules/forum/Detail.vue') },
+    { path: '/me/pet', component: () => import('../modules/pet/PetHome.vue') },
     { path: '/me/posts', component: () => import('../modules/forum/PersonalPosts.vue') },
     { path: '/me/favorites', component: () => import('../modules/forum/Favorites.vue') },
   ],
