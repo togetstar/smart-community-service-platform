@@ -36,7 +36,8 @@ public class ForumSecurityConfiguration {
                                       @Value("${community.allowed-origins}") String allowedOrigins) throws Exception {
         var origins = Arrays.stream(allowedOrigins.split(",")).map(String::strip)
                 .filter(origin -> !origin.isEmpty()).collect(Collectors.toUnmodifiableSet());
-        return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**", "/me/posts", "/me/favorites")
+        return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**", "/me/posts", "/me/favorites",
+                        "/me/pet", "/me/pet/check-ins")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

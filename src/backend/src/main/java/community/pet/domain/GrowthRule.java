@@ -1,4 +1,4 @@
-package pet.domain;
+package community.pet.domain;
 
 import java.util.List;
 

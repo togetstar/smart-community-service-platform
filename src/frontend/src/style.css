@@ -7,7 +7,7 @@ a:hover { text-decoration: underline; }
 .site-header { border-bottom: 1px solid #dde4ef; background: white; }
 .header-inner { max-width: 1120px; margin: auto; padding: 15px 24px; display: flex; align-items: center; gap: 28px; }
 .brand { color: #19345e; font-size: 21px; font-weight: 700; white-space: nowrap; }
-nav { display: flex; gap: 22px; flex: 1; }
+nav { display: flex; flex-wrap: wrap; gap: 8px 22px; flex: 1; }
 nav a { color: #65728b; white-space: nowrap; }
 nav a.router-link-active { color: #2858a4; font-weight: 650; }
 .primary-link { background: #315ca8; color: white; padding: 9px 16px; border-radius: 6px; white-space: nowrap; }
