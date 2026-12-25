@@ -8,8 +8,8 @@ async function loginFixture(context: BrowserContext, user: number) {
 
 async function compose(page: Page, title: string) {
   await page.goto('/posts/new')
-  await page.locator('.editor .el-select').click()
-  await page.getByRole('option', { name: '问答' }).click()
+  await page.locator('.editor .arco-select').click()
+  await page.locator('.arco-select-option').getByText('问答', { exact: true }).click()
   await page.locator('#post-title').fill(title)
   await page.locator('#post-body').fill('浏览器验收正文')
 }
@@ -75,14 +75,14 @@ test('T05–T09：查看详情、点赞收藏、关评、撤回确认及失效�
     await expect(page.getByRole('button',{name:'开启评论'})).toBeVisible()
     await view.reload()
     await expect(view.getByText(/历史评论仍可查看/)).toBeVisible()
-    view.once('dialog',dialog=>dialog.dismiss())
     await view.getByRole('button',{name:'撤回'}).click()
+    await view.locator('.arco-popconfirm').getByRole('button', { name: '取消' }).click()
     await expect(view.getByText('用户 2 的评论',{exact:true})).toBeVisible()
-    view.once('dialog',dialog=>dialog.accept())
     await view.getByRole('button',{name:'撤回'}).click()
+    await view.locator('.arco-popconfirm').getByRole('button', { name: '确定' }).click()
     await expect(view.getByText('用户 2 的评论',{exact:true})).toHaveCount(0)
-    page.once('dialog',dialog=>dialog.accept())
     await page.getByRole('button',{name:'删除帖子',exact:true}).click()
+    await page.locator('.arco-popconfirm').getByRole('button', { name: '确定' }).click()
     await expect(page.getByRole('heading',{name:'我的帖子'})).toBeVisible()
     await view.goto(postUrl)
     await expect(view.getByText('帖子不存在或不可访问',{exact:true}).first()).toBeVisible()
