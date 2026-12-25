@@ -8,3 +8,5 @@ src/frontend/node_modules/
 src/frontend/dist/
 src/frontend/test-results/
 src/frontend/playwright-report/
+
+/deploy/server/deploy.ps1
