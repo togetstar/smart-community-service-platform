@@ -69,7 +69,8 @@ async function sign() {
 function onVisible() {
   if (document.visibilityState === 'visible' && !busy.value) void refresh()
 }
-watch(() => session.user?.userId, (id, previous) => {
+// undefined 仅表示首次会话查询尚未完成。已确认的访客为 null，登录后也要刷新。
+watch(() => session.checked ? (session.user?.userId ?? null) : undefined, (id, previous) => {
   if (previous !== undefined && previous !== id) {
     pet.value = undefined
     void refresh()
