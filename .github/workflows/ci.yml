@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: src/frontend/dist/
+          if-no-files-found: error
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+          cache: maven
+          cache-dependency-path: src/backend/pom.xml
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-browser-results
+          path: src/frontend/test-results/
+          if-no-files-found: ignore
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+          cache: maven
+          cache-dependency-path: src/backend/pom.xml
+      - name: H2 unit and HTTP regression
+        working-directory: src/backend
+        run: |
+          ./mvnw -B -Dtest=ForumUnitTest,ForumHttpTest test
+          cp -r target/surefire-reports target/h2-reports
+      - name: Prepare separate MySQL test schemas and Mailpit
+        run: |
+          password=$(openssl rand -hex 24)
+          root_password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "::add-mask::$root_password"
+          export MYSQL_PASSWORD="$password" MYSQL_ROOT_PASSWORD="$root_password" COMMUNITY_DB_NAME=community_test
+          docker compose -f deploy/compose.yaml up -d --wait mysql mailpit
+          printf "%s\n" "CREATE DATABASE community_m2m3_test CHARACTER SET utf8mb4;" "GRANT ALL PRIVILEGES ON community_m2m3_test.* TO 'community_app'@'%';" | docker compose -f deploy/compose.yaml exec -T mysql mysql -uroot -p"$root_password"
+          echo "COMMUNITY_TEST_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "FORUM_TEST_MYSQL_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Verify Mailpit captures local SMTP
+        run: |
+          python3 - <<'PY'
+          import json, smtplib, time, urllib.request
+          from email.message import EmailMessage
+          message = EmailMessage()
+          message["From"] = "sender@example.invalid"
+          message["To"] = "student@example.invalid"
+          message["Subject"] = "CI Mailpit check"
+          message.set_content("Local CI inbox only")
+          for attempt in range(15):
+              try:
+                  with smtplib.SMTP("127.0.0.1", 1025, timeout=3) as smtp:
+                      smtp.send_message(message)
+                  break
+              except OSError:
+                  if attempt == 14:
+                      raise
+                  time.sleep(1)
+          for attempt in range(10):
+              with urllib.request.urlopen("http://127.0.0.1:8025/api/v1/messages", timeout=3) as response:
+                  messages = json.load(response)["messages"] or []
+              if any(row["Subject"] == message["Subject"] for row in messages):
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit("Mailpit did not capture the test message")
+          PY
+      - name: Verify Flyway and MySQL integration
+        working-directory: src/backend
+        env:
+          FORUM_TEST_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/community_m2m3_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=DISABLED&allowPublicKeyRetrieval=true
+          FORUM_TEST_MYSQL_USER: community_app
+        run: ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: src/backend/target/community-backend-*.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: |
+            src/backend/target/h2-reports/
+            src/backend/target/surefire-reports/
+            src/backend/target/site/jacoco/
+          if-no-files-found: warn

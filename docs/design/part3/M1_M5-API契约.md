@@ -40,7 +40,7 @@
 
 | 需求 | HTTP 操作与输入 | 成功响应 | 常见业务失败 |
 | --- | --- | --- | --- |
-| FR-26、FR-29 | `POST /contact-requests`，`{recipientId}` | 新建 `201 ContactRequest`，同一双方已有待处理申请时 `200 ContactRequest` | `400 INVALID_INPUT`，含向本人申请；`404 CONTACT_TARGET_UNAVAILABLE`、`409 CONTACT_ALREADY_ACTIVE` |
+| FR-26、FR-29 | `POST /contact-requests`，`{recipientId}` | 新建 `201 ContactRequest`，同一双方已有待处理申请时 `200 ContactRequest` | `400 INVALID_INPUT`，含向本人申请；`404 CONTACT_TARGET_UNAVAILABLE`、`409 CONTACT_ALREADY_ACTIVE`、`503 SERVICE_UNAVAILABLE`（通知写入失败，申请一并回滚） |
 | FR-26 | `GET /me/contact-requests`，可选 `requestId`、`direction`、`status` 和分页 | `200 Page<ContactRequest>` | `400 INVALID_INPUT` |
 | FR-26、FR-28 | `POST /contact-requests/{id}/decision`，`{decision:"ACCEPT"｜"REJECT"}` | `200 {request,contactId}`，拒绝时 contactId 为空 | `400 INVALID_INPUT`、`404 CONTACT_REQUEST_UNAVAILABLE`、`409 CONTACT_REQUEST_ALREADY_DECIDED` |
 | FR-27、FR-28 | `GET /me/contacts`，可选分页 | `200 Page<ContactSummary>` | `400 INVALID_INPUT` |
@@ -63,7 +63,7 @@
 | M2 至 M8 → M1 `AuthContext.requireUser(session)` | 验证当前请求的会话凭证，返回含 `userId` 的 `CurrentUser`。M2 公开详情走允许无有效会话的读取分支。 |
 | M4、M5 → M1 `AccountQueryService.exists(userId)` | 验证目标账号存在。M4 有权限的匿名追溯另走 `getMinimalAccount(userId, fieldSet)`，获批字段由 M4 对接确认。 |
 | M2、M3、M5 → M1 `PublicAuthorView.project(userId)` | 具名作者返回 userId 和公开展示名。联系申请按页批量读取对方 ID、昵称和头像，不返回邮箱。匿名帖子仅经 M4 投影，禁止输出真实 ID。M5 会话摘要使用公开展示名和对方用户 ID。 |
-| M5 → M6 联系申请通知 | 新申请和接收人的 CONTACT_REQUEST 通知在同一事务中写入，使用申请 ID 作为事件号。重复申请返回已有记录，不再新增通知。见 [M6 契约](M6-API契约.md)。 |
+| M5 → M6 联系申请通知 | 新申请和接收人的 CONTACT_REQUEST 通知在同一事务中写入，使用申请 ID 作为事件号。重复申请返回已有记录，不再新增通知。通知写入失败时整体回滚，返回 `503 SERVICE_UNAVAILABLE`。见 [M6 契约](M6-API契约.md) 和 [M5 详细设计](M5详细设计规约.md)。 |
 
 ## 5. 联调验收
 

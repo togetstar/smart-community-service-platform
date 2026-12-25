@@ -10,8 +10,8 @@
 - M4 自有表为 `report`、`user_restriction`、`admin_audit_log`；权限支撑表 `role`、`permission`、`user_role`、`role_permission` 为全组共用。`user_account` 属 M1，是上述表的引用目标。
 - `report.target_id` 为内容的多态引用（`target_type=POST` 指向 `post.id`，`COMMENT` 指向 `comment.id`），不建物理外键，由 M4 的 `ContentQueryService` 经 M2/M3 只读接口校验、补全摘要；`admin_audit_log.target_id` 按 `target_type` 分别指向 `report.id`、`post.id`、`comment.id`、`user_account.id`、`board.id` 或 `TaskDispute.id`，同样不建物理外键。M4 不直接修改 `post` / `comment` 表。图中只展开有物理外键的账号与权限关系。
 - 图中 PK、FK、UK 分别表示主键、外键、唯一键。列默认必填，图中标记 `nullable` 的列可空。时间字段使用 UTC 时间语义，表名和列名使用下划线命名。
-- 条件唯一约束（同一举报人对同一目标最多一条待处理举报、同一用户同一限制类型最多一条生效限制）由数据库唯一约束兜底；如数据库选型为 MySQL 8.0，可用生成列加唯一索引实现，具体 SQL 随选型确定，不能只依赖应用层预查。
-- `admin_audit_log` 只允许插入；应用层不提供更新或删除路径。实施时建议应用数据库账号对 `admin_audit_log` 仅授予 INSERT/SELECT，或在数据库选型确定后评估只追加约束，避免仅依赖代码不调用更新接口。
+- 条件唯一约束（同一举报人对同一目标最多一条待处理举报、同一用户同一限制类型最多一条生效限制）由数据库唯一约束兜底；MySQL 8.4 使用生成列加唯一索引实现，建表时核对迁移脚本，不能只依赖应用层预查。
+- `admin_audit_log` 只允许插入；应用层不提供更新或删除路径。实施时建议应用数据库账号对 `admin_audit_log` 仅授予 INSERT/SELECT，并在迁移后核对权限，避免仅依赖代码不调用更新接口。
 - 数据库 CHECK 约束用于兜底下列规则：`report` 中 `action IS NULL` 时 `conclusion`、`operator_id`、`processed_at` 均为空，结案时均非空，动作限于下表三种取值；`reason='OTHER'` 时 `detail` 去除空白后非空；`user_restriction` 中 `end_at` 为空或晚于 `start_at`，`REVOKED` 时 `revoked_at`、`revoked_by` 非空，其余状态为空。SQL CHECK 对空值的比较可能得到 UNKNOWN 并通过检查，不能替代应用层校验与 NOT NULL 约束。
 
 ## 2. M4 社区治理与匿名交流
