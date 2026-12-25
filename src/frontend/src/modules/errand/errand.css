@@ -1,0 +1,23 @@
+.errands { overflow-wrap: anywhere; }
+.errands .card { background: white; border: 1px solid #e0e6f0; border-radius: 10px; }
+.errands .split { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.errands .tabs { gap: 18px; border-bottom: 1px solid #dbe3f0; }
+.errands .tabs button { padding: 10px 4px; font: inherit; cursor: pointer; color: #54657f; background: none; border: none; border-bottom: 3px solid transparent; }
+.errands .tabs [aria-pressed=true] { color: #254e94; font-weight: bold; border-bottom-color: #315ca8; }
+.errands .filters { margin: 18px 0; }
+.errands .filters input { max-width: 148px; }
+.errands .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px,100%),1fr)); gap: 16px; }
+.errands .task-card { display: flex; flex-direction: column; padding: 20px; color: #19345e; }
+.errands .task-card:hover { border-color: #7294c4; text-decoration: none; }
+.errands h2 { font-size: 18px; margin: 12px 0; }
+.errands .task-card h2 { flex: 1; }
+.errands .split strong { color: #096955; font-size: 21px; }
+.errands .private { padding: 16px; background: #f0f5fc; border-radius: 8px; white-space: pre-wrap; }
+.errands input:not([type=checkbox]), .errands textarea, .errands select { font: inherit; padding: 8px 10px; color: #25324a; border: 1px solid #c7d1e0; background: white; border-radius: 6px; }
+.errands .editor-form input:not([type=checkbox]), .errands textarea { display: block; width: 100%; font-weight: normal; margin-top: 5px; resize: vertical; }
+.errands summary { cursor: pointer; color: #954636; }
+@media (max-width: 560px) {
+  .errands .detail { padding: 16px; }
+  .errands .filters input { max-width: 43%; }
+  .errands .tabs { gap: 12px; }
+}
