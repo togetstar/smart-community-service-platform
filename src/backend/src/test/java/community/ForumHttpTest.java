@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -18,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 import community.post.BoardAdminService;
 import community.post.PostService;
 import community.interaction.InteractionService;
+import community.governance.RestrictionService;
 
 import javax.sql.DataSource;
 import java.net.URI;
@@ -25,7 +27,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.concurrent.Executors;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -35,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
         "spring.datasource.url=jdbc:h2:mem:forum;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa","spring.datasource.password=","spring.flyway.enabled=false",
+        "spring.datasource.hikari.maximum-pool-size=4",
         "community.allowed-origins=http://localhost:5173"
 })
 class ForumHttpTest {
@@ -43,11 +48,13 @@ class ForumHttpTest {
     private static final HttpClient CLIENT=HttpClient.newHttpClient();
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
+    @Autowired JdbcClient jdbc;
     @Autowired DataSource dataSource;
     @Autowired PlatformTransactionManager transactions;
     @Autowired BoardAdminService boards;
     @Autowired PostService posts;
     @Autowired InteractionService interactions;
+    @Autowired RestrictionService restrictions;
     @Autowired community.integration.ForumPorts.Accounts accounts;
     @Autowired community.integration.ForumPorts.Notifications notifications;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
@@ -100,9 +107,16 @@ class ForumHttpTest {
     void permissionsAndAnonymousProjection() throws Exception {
         assertThat(request("POST","/posts",null,BODY,"x").status()).isEqualTo(401);
         assertThat(request("POST","/posts",1,BODY,null).status()).isEqualTo(400);
-        assertThat(request("POST","/posts",1,BODY.replace("12","14"),"x").code()).isEqualTo("BOARD_UNAVAILABLE");
+        var disabledBoard=request("POST","/posts",1,BODY.replace("12","14"),"x");
+        assertThat(disabledBoard.status()).isEqualTo(409);
+        assertThat(disabledBoard.code()).isEqualTo("BOARD_UNAVAILABLE");
+        assertThat(count("post")).isZero();
         insertRestriction(1,"POST");
-        assertThat(request("POST","/posts",1,BODY,"x").code()).isEqualTo("POSTING_RESTRICTED");
+        var restrictedPost=request("POST","/posts",1,BODY,"x");
+        assertThat(restrictedPost.status()).isEqualTo(403);
+        assertThat(restrictedPost.code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(restrictedPost.json().get("message").asText()).isEqualTo("当前账号不可发帖");
+        assertThat(restrictedPost.json().toString()).doesNotContain("测试限制");
         db.update("DELETE FROM user_restriction");
         String anonymous=BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}";
         String id=publish(1,anonymous,"x");
@@ -190,8 +204,13 @@ class ForumHttpTest {
     void commentRestrictionsAndReopening() throws Exception {
         String id=publish(1,BODY,"x");
         insertRestriction(2,"COMMENT");
-        assertThat(request("POST","/posts/"+id+"/comments",2,"{\"body\":\"评论\"}",null).code())
-                .isEqualTo("COMMENTING_RESTRICTED");
+        var restrictedComment=request("POST","/posts/"+id+"/comments",2,"{\"body\":\"评论\"}",null);
+        assertThat(restrictedComment.status()).isEqualTo(403);
+        assertThat(restrictedComment.code()).isEqualTo("COMMENTING_RESTRICTED");
+        assertThat(restrictedComment.json().get("message").asText()).isEqualTo("当前账号不可评论");
+        assertThat(restrictedComment.json().toString()).doesNotContain("测试限制");
+        assertThat(count("comment")).isZero();
+        assertThat(count("notification")).isZero();
         db.update("DELETE FROM user_restriction");
         request("PUT","/posts/"+id+"/comment-setting",1,"{\"commentsEnabled\":false}",null);
         request("PUT","/posts/"+id+"/comment-setting",1,"{\"commentsEnabled\":true}",null);
@@ -221,7 +240,9 @@ class ForumHttpTest {
             posts.hide(Long.parseLong(id),3,"原因");
         });
         assertThat(request("GET","/posts/"+id,null,null,null).status()).isEqualTo(404);
-        assertThat(request("POST","/posts",1,BODY,"new").code()).isEqualTo("BOARD_UNAVAILABLE");
+        var afterDisable=request("POST","/posts",1,BODY,"new");
+        assertThat(afterDisable.status()).isEqualTo(409);
+        assertThat(afterDisable.code()).isEqualTo("BOARD_UNAVAILABLE");
         assertThat(request("POST","/posts",1,BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}","x").status()).isEqualTo(200);
     }
 
@@ -367,6 +388,7 @@ class ForumHttpTest {
         String old=publish(1,BODY,"existing");
         var result=afterLockedWrite(() -> boards.disable(12),
                 () -> request("POST","/posts",1,BODY,"new"));
+        assertThat(result.status()).isEqualTo(409);
         assertThat(result.code()).isEqualTo("BOARD_UNAVAILABLE");
         assertThat(count("post")).isEqualTo(1);
         assertThat(request("GET","/posts/"+old,null,null,null).status()).isEqualTo(200);
@@ -439,6 +461,7 @@ class ForumHttpTest {
         String id=publish(1,BODY,"original");
         var denied=afterLockedWrite(() -> boards.disable(13),
                 () -> request("PATCH","/posts/"+id,1,"{\"boardId\":\"13\"}",null));
+        assertThat(denied.status()).isEqualTo(409);
         assertThat(denied.code()).isEqualTo("BOARD_UNAVAILABLE");
         assertThat(db.queryForObject("SELECT board_id FROM post WHERE id=?",Long.class,Long.parseLong(id))).isEqualTo(12L);
         db.update("UPDATE board SET status='ACTIVE' WHERE id=13");
@@ -453,8 +476,16 @@ class ForumHttpTest {
         String published=publish(1,BODY.replace("12","13"),"before-disable");
         tx.executeWithoutResult(s -> boards.disable(13));
         assertThat(request("GET","/posts/"+published,null,null,null).status()).isEqualTo(200);
-        assertThat(request("POST","/posts",1,BODY.replace("12","13"),"after-disable").code()).isEqualTo("BOARD_UNAVAILABLE");
+        var afterDisable=request("POST","/posts",1,BODY.replace("12","13"),"after-disable");
+        assertThat(afterDisable.status()).isEqualTo(409);
+        assertThat(afterDisable.code()).isEqualTo("BOARD_UNAVAILABLE");
         assertThat(count("post")).isEqualTo(2);
+        var titleOnly=request("PATCH","/posts/"+published,1,"{\"title\":\"仅改标题\"}",null);
+        assertThat(titleOnly.status()).isEqualTo(200);
+        assertThat(titleOnly.json().get("board").get("id").asText()).isEqualTo("13");
+        assertThat(db.queryForObject("SELECT board_id FROM post WHERE id=?",Long.class,Long.parseLong(published)))
+                .isEqualTo(13L);
+        assertThat(request("GET","/posts?q=仅改标题",null,null,null).json().get("items").size()).isEqualTo(1);
     }
 
     @Test
@@ -553,11 +584,18 @@ class ForumHttpTest {
         assertThat(accounts.namedAuthor(2L)).containsEntry("userId","2").containsEntry("displayName","小乙");
         String old=request("POST","/posts/"+id+"/comments",2,"{\"body\":\"历史评论\"}",null).json().get("comment").get("id").asText();
         insertRestriction(2,"COMMENT");
-        assertThat(request("POST","/posts/"+id+"/comments",2,"{\"body\":\"禁止评论\"}",null).code()).isEqualTo("COMMENTING_RESTRICTED");
+        var commentDenied=request("POST","/posts/"+id+"/comments",2,"{\"body\":\"禁止评论\"}",null);
+        assertThat(commentDenied.status()).isEqualTo(403);
+        assertThat(commentDenied.code()).isEqualTo("COMMENTING_RESTRICTED");
+        assertThat(commentDenied.json().get("message").asText()).isEqualTo("当前账号不可评论");
+        assertThat(commentDenied.json().toString()).doesNotContain("测试限制");
+        assertThat(count("comment")).isEqualTo(1);
         assertThat(request("PUT","/posts/"+id+"/comment-setting",3,"{\"commentsEnabled\":false}",null).code()).isEqualTo("POST_UNAVAILABLE");
         assertThat(request("PUT","/posts/"+id+"/comment-setting",1,"{\"commentsEnabled\":false}",null).status()).isEqualTo(200);
         db.update("UPDATE user_restriction SET end_at=? WHERE user_id=2",Timestamp.from(Instant.now().minusSeconds(1)));
         assertThat(request("POST","/posts/"+id+"/comments",2,"{\"body\":\"关闭后评论\"}",null).code()).isEqualTo("COMMENTS_CLOSED");
+        assertThat(db.queryForObject("SELECT status FROM user_restriction WHERE user_id=2",String.class))
+                .isEqualTo("EXPIRED");
         assertThat(request("DELETE","/comments/"+old,2,null,null).status()).isEqualTo(200);
         assertThat(count("notification")).isEqualTo(1);
         var tx=new TransactionTemplate(transactions);
@@ -723,9 +761,234 @@ class ForumHttpTest {
         }
     }
 
+    @Test
+    void restrictionWindowLazyExpiryAndPostingGate() throws Exception {
+        Instant now=Instant.now();
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(2,'POST','未来限制',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.plusSeconds(3600)),Timestamp.from(now.plusSeconds(7200)));
+        assertThat(restrictions.currentRestriction(2L,"POST")).isEmpty();
+        assertThat(request("POST","/posts",2,BODY,"future-allowed").status()).isEqualTo(201);
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(3,'POST','已过期限制',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(120)),Timestamp.from(now.minusSeconds(60)));
+        var expiredDisabled=request("POST","/posts",3,BODY.replace("\"12\"","\"14\""),"expired-disabled-board");
+        assertThat(expiredDisabled.status()).isEqualTo(409);
+        assertThat(expiredDisabled.code()).isEqualTo("BOARD_UNAVAILABLE");
+        assertThat(db.queryForObject("SELECT status FROM user_restriction WHERE user_id=3",String.class))
+                .isEqualTo("EXPIRED");
+        assertThat(request("POST","/posts",3,BODY,"expired-allowed").status()).isEqualTo(201);
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(1,'POST','当前限制',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(60)),Timestamp.from(now.plusSeconds(3600)));
+        var current=restrictions.currentRestriction(1L,"POST").orElseThrow();
+        assertThat(current.type()).isEqualTo("POST");
+        assertThat(current.reason()).isEqualTo("当前限制");
+        assertThat(current.startAt()).isBeforeOrEqualTo(now);
+        assertThat(current.endAt()).isAfter(now);
+        long before=count("post");
+        var restricted=request("POST","/posts",1,BODY,"restricted");
+        assertThat(restricted.status()).isEqualTo(403);
+        assertThat(restricted.code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(restricted.json().get("message").asText()).isEqualTo("当前账号不可发帖");
+        assertThat(count("post")).isEqualTo(before);
+
+        assertThat(governance.generateAlias()).matches("匿名用户-[A-Z0-9]{4}");
+        assertThat(governance.projectAnonymousAuthor("匿名用户-ABCD"))
+                .containsOnlyKeys("kind","displayName").containsEntry("kind","ANONYMOUS");
+
+        db.update("UPDATE user_restriction SET end_at=? WHERE user_id=1",Timestamp.from(now.minusSeconds(1)));
+        assertThat(restrictions.currentRestriction(1L,"POST")).isEmpty();
+        assertThat(db.queryForObject("SELECT status FROM user_restriction WHERE user_id=1",String.class))
+                .isEqualTo("EXPIRED");
+        assertThat(request("POST","/posts",1,BODY,"after-expiry").status()).isEqualTo(201);
+    }
+
+    @Test
+    void restrictedUserReplaysOriginalSubmission() throws Exception {
+        var created=request("POST","/posts",2,BODY,"old-key");
+        assertThat(created.status()).isEqualTo(201);
+        String id=created.json().get("postId").asText();
+        insertRestriction(2,"POST");
+        long before=count("post");
+
+        var rejected=request("POST","/posts",2,BODY.replace("测试帖子100%_","受限新帖"),"new-key");
+        assertThat(rejected.status()).isEqualTo(403);
+        assertThat(rejected.code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(rejected.json().get("message").asText()).isEqualTo("当前账号不可发帖");
+        assertThat(rejected.json().toString()).doesNotContain("测试限制");
+        var anonymous=request("POST","/posts",2,
+                BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}","anonymous-key");
+        assertThat(anonymous.status()).isEqualTo(403);
+        assertThat(anonymous.code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(count("post")).isEqualTo(before);
+
+        var replay=request("POST","/posts",2,BODY,"old-key");
+        assertThat(replay.status()).isEqualTo(200);
+        assertThat(replay.json().get("postId").asText()).isEqualTo(id);
+        var conflict=request("POST","/posts",2,BODY.replace("测试正文","改动正文"),"old-key");
+        assertThat(conflict.status()).isEqualTo(409);
+        assertThat(conflict.code()).isEqualTo("IDEMPOTENCY_CONFLICT");
+        assertThat(count("post")).isEqualTo(before);
+
+        var guest=request("POST","/posts",null,BODY,"guest-key");
+        assertThat(guest.status()).isEqualTo(401);
+        assertThat(guest.code()).isEqualTo("AUTH_REQUIRED");
+        assertThat(count("post")).isEqualTo(before);
+    }
+
+    @Test
+    void restrictionTypeIsolationPermanentAndProjectionEdge() throws Exception {
+        String postId=publish(1,BODY,"base");
+        Instant now=Instant.now();
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(2,'POST','永久限制',?,NULL,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(60)));
+        var permanent=restrictions.currentRestriction(2L,"POST").orElseThrow();
+        assertThat(permanent.endAt()).isNull();
+        assertThat(request("POST","/posts",2,BODY,"blocked").code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(request("POST","/posts/"+postId+"/comments",2,"{\"body\":\"POST限制下可评论\"}",null).status())
+                .isEqualTo(201);
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(3,'COMMENT','评论限制',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(60)),Timestamp.from(now.plusSeconds(3600)));
+        long commentsBefore=count("comment");
+        var commentRestricted=request("POST","/posts/"+postId+"/comments",3,"{\"body\":\"被拒评论\"}",null);
+        assertThat(commentRestricted.status()).isEqualTo(403);
+        assertThat(commentRestricted.code()).isEqualTo("COMMENTING_RESTRICTED");
+        assertThat(commentRestricted.json().get("message").asText()).isEqualTo("当前账号不可评论");
+        assertThat(commentRestricted.json().toString()).doesNotContain("评论限制");
+        assertThat(count("comment")).isEqualTo(commentsBefore);
+        assertThat(request("POST","/posts",3,BODY,"comment-only-allowed").status()).isEqualTo(201);
+
+        assertThat(governance.projectAnonymousAuthor(null).get("displayName")).isEqualTo("匿名用户");
+        assertThat(governance.projectAnonymousAuthor("   ").get("displayName")).isEqualTo("匿名用户");
+        assertThat(governance.projectAnonymousAuthor("匿名用户-ABCD"))
+                .containsOnlyKeys("kind","displayName").containsEntry("kind","ANONYMOUS");
+    }
+
+    @Test
+    void lazyExpiryOnlyTouchesTargetActiveRows() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> restrictions.currentRestriction(1L,"post"))
+                .isInstanceOf(IllegalArgumentException.class);
+        Instant now=Instant.now();
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(1,'POST','到期目标',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(120)),Timestamp.from(now.minusSeconds(60)));
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(1,'COMMENT','未来评论限制',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.plusSeconds(3600)),Timestamp.from(now.plusSeconds(7200)));
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(2,'POST','其他用户到期',?,?,'ACTIVE',1)
+                """,Timestamp.from(now.minusSeconds(120)),Timestamp.from(now.minusSeconds(60)));
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by,revoked_at,revoked_by)
+                VALUES(3,'POST','已撤销',?,?,'REVOKED',1,?,1)
+                """,Timestamp.from(now.minusSeconds(120)),Timestamp.from(now.minusSeconds(60)),
+                Timestamp.from(now.minusSeconds(30)));
+
+        assertThat(restrictions.activeRestriction(1L,"POST")).isEmpty();
+        assertThat(statusOf(1,"POST")).isEqualTo("ACTIVE");
+        assertThat(restrictions.currentRestriction(1L,"POST")).isEmpty();
+        assertThat(statusOf(1,"POST")).isEqualTo("EXPIRED");
+        assertThat(statusOf(1,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(statusOf(2,"POST")).isEqualTo("ACTIVE");
+        assertThat(statusOf(3,"POST")).isEqualTo("REVOKED");
+
+        assertThat(restrictions.currentRestriction(2L,"POST")).isEmpty();
+        assertThat(statusOf(2,"POST")).isEqualTo("EXPIRED");
+        assertThat(restrictions.currentRestriction(1L,"COMMENT")).isEmpty();
+        assertThat(statusOf(1,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(restrictions.currentRestriction(3L,"POST")).isEmpty();
+        assertThat(statusOf(3,"POST")).isEqualTo("REVOKED");
+    }
+
+    @Test
+    void restrictionWindowBoundariesWithFixedClock() {
+        Instant at=Instant.parse("2026-06-01T00:00:00Z");
+        var fixed=new RestrictionService(jdbc,Clock.fixed(at,ZoneOffset.UTC));
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(1,'POST','起点等于当前',?,?,'ACTIVE',1)
+                """,Timestamp.from(at),Timestamp.from(at.plusSeconds(3600)));
+        assertThat(fixed.currentRestriction(1L,"POST")).isPresent();
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(2,'POST','尚未生效',?,?,'ACTIVE',1)
+                """,Timestamp.from(at.plusSeconds(1)),Timestamp.from(at.plusSeconds(3600)));
+        assertThat(fixed.currentRestriction(2L,"POST")).isEmpty();
+        assertThat(statusOf(2,"POST")).isEqualTo("ACTIVE");
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(3,'POST','终点等于当前',?,?,'ACTIVE',1)
+                """,Timestamp.from(at.minusSeconds(3600)),Timestamp.from(at));
+        assertThat(fixed.currentRestriction(3L,"POST")).isEmpty();
+        assertThat(statusOf(3,"POST")).isEqualTo("EXPIRED");
+
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(3,'COMMENT','终点晚一秒',?,?,'ACTIVE',1)
+                """,Timestamp.from(at.minusSeconds(3600)),Timestamp.from(at.plusSeconds(1)));
+        assertThat(fixed.currentRestriction(3L,"COMMENT")).isPresent();
+    }
+
+    @Test
+    void expiredRestrictionsDoNotExhaustConnectionPoolUnderConcurrency() throws Exception {
+        Instant now=Instant.now();
+        int users=12;
+        for (int i=0;i<users;i++) {
+            long id=4+i;
+            db.update("INSERT INTO user_account(id,nickname) VALUES(?,?)",id,"并发"+id);
+            db.update("INSERT INTO auth_session(user_id,token_digest,status,expires_at) VALUES(?,?,'ACTIVE',?)",
+                    id,Digests.sha256("token"+id),Timestamp.from(now.plusSeconds(3600)));
+            db.update("""
+                    INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                    VALUES(?,'POST','并发过期',?,?,'ACTIVE',1)
+                    """,id,Timestamp.from(now.minusSeconds(120)),Timestamp.from(now.minusSeconds(60)));
+        }
+        var start=new CountDownLatch(1);
+        try (var executor=Executors.newVirtualThreadPerTaskExecutor()) {
+            var tasks=new java.util.ArrayList<java.util.concurrent.Future<Response>>();
+            for (int i=0;i<users;i++) {
+                int index=i;
+                tasks.add(executor.submit(() -> {
+                    start.await();
+                    return request("POST","/posts",4+index,BODY,"expired-"+index);
+                }));
+            }
+            start.countDown();
+            for (var task : tasks) {
+                assertThat(task.get(15,TimeUnit.SECONDS).status()).isEqualTo(201);
+            }
+        }
+        assertThat(count("post")).isEqualTo(users);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM user_restriction WHERE status='EXPIRED'",Long.class))
+                .isEqualTo(users);
+    }
+
+    private String statusOf(long user,String type) {
+        return db.queryForObject("SELECT status FROM user_restriction WHERE user_id=? AND type=?",
+                String.class,user,type);
+    }
+
     private void insertRestriction(long user,String type) {
-        db.update("INSERT INTO user_restriction VALUES(?,?,'ACTIVE',?,NULL)",user,type,
-                Timestamp.from(Instant.now().minusSeconds(60)));
+        db.update("""
+                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                VALUES(?,?,?,?,NULL,'ACTIVE',1)
+                """,user,type,"测试限制",Timestamp.from(Instant.now().minusSeconds(60)));
     }
 
     private boolean usingMysql() {

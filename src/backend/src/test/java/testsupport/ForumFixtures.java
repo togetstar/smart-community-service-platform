@@ -30,8 +30,10 @@ public final class ForumFixtures {
                   status VARCHAR(16) NOT NULL, expires_at TIMESTAMP NOT NULL)
                 """);
         db.execute("""
-                CREATE TABLE user_restriction(user_id BIGINT,type VARCHAR(16),status VARCHAR(16),
-                  start_at TIMESTAMP,end_at TIMESTAMP)
+                CREATE TABLE user_restriction(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT NOT NULL,
+                  type VARCHAR(16) NOT NULL,reason VARCHAR(500) NOT NULL,start_at TIMESTAMP NOT NULL,
+                  end_at TIMESTAMP,status VARCHAR(16) NOT NULL,created_by BIGINT NOT NULL,
+                  revoked_at TIMESTAMP,revoked_by BIGINT)
                 """);
         db.execute("""
                 CREATE TABLE notification(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,type VARCHAR(32),

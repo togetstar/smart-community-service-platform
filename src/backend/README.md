@@ -22,7 +22,7 @@ npm run build
 
 ## 联调
 
-框架迁移依次建立 board、M1/M4/M6 共享前置表以及 post、post_like、comment 和 favorite；设计与正式接线边界见 deploy/INTEGRATION.md。跨模块接口通过 ForumPorts 接入。现有 JDBC 适配器依赖 auth_session、user_restriction 和 notification；其匿名生成及评论通知入参已按 #225 对齐。正式联调时接入模块应用服务并校验 M1 的会话存储、M4 权限和 M6 通知事务。
+框架迁移依次建立 board、M1/M4/M6 共享前置表以及 post、post_like、comment 和 favorite；设计与正式接线边界见 deploy/INTEGRATION.md。跨模块接口通过 ForumPorts 接入。M4 真实治理服务（GovernanceService、RestrictionService）已替换临时治理适配器，负责 user_restriction 生效判定、到期惰性清理和匿名别名投影；限制检查在发帖/评论写事务前执行，事务内复核只做只读判定，到期清理不随业务失败回滚。M1 会话账号与 M6 评论通知仍使用临时 JDBC 适配器，正式联调时接入模块应用服务并校验 M1 的会话存储、M4 管理权限和 M6 通知事务。
 
 配置 SPRING_DATASOURCE_URL、SPRING_DATASOURCE_USERNAME、SPRING_DATASOURCE_PASSWORD 和 APP_ALLOWED_ORIGINS 后，通过 ./mvnw.cmd spring-boot:run 启动后端。前端使用 npm run dev，Vite 将 /api 代理到本地 8080。登录与退出页面由 M1 提供，发帖页面以 /me/profile 的有效用户 ID 作为会话草稿存储的边界。
 

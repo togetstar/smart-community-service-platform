@@ -10,9 +10,12 @@ import community.integration.ModerationTarget;
 import community.post.PostRepository.PostRow;
 import community.post.PostService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.util.List;
@@ -30,11 +33,15 @@ public class InteractionService {
     private final ForumPorts.Governance governance;
     private final ForumPorts.Notifications notifications;
     private final Clock clock;
+    private final TransactionTemplate commentTransaction;
 
     public InteractionService(InteractionRepository repository,InteractionReadService read,PostService posts,
-                              ForumPorts.Governance governance,ForumPorts.Notifications notifications,Clock clock) {
+                              ForumPorts.Governance governance,ForumPorts.Notifications notifications,Clock clock,
+                              PlatformTransactionManager transactions) {
         this.repository=repository; this.read=read; this.posts=posts; this.governance=governance;
         this.notifications=notifications; this.clock=clock;
+        commentTransaction=new TransactionTemplate(transactions);
+        commentTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
     @Transactional(isolation=Isolation.READ_COMMITTED)
@@ -60,23 +67,27 @@ public class InteractionService {
         return new CommentSetting(enabled);
     }
 
-    @Transactional(isolation=Isolation.READ_COMMITTED)
     public CommentCreated createComment(long actor,long id,String body) {
         if (governance.restricted(actor,"COMMENT")) {
             throw new ApiException(403,"COMMENTING_RESTRICTED","当前账号不可评论");
         }
-        var parent=visibleLocked(id);
-        if (!parent.commentsEnabled()) throw new ApiException(409,"COMMENTS_CLOSED","该帖已关闭评论");
-        var comment=repository.insertComment(id,actor,body,clock.instant());
-        try {
-            String commentId=Long.toString(comment.id());
-            String postId=Long.toString(id);
-            notifications.notify(commentId,"COMMENT",List.of(parent.authorId()),"POST",postId,
-                    Map.of("commentId",commentId,"postId",postId));
-        } catch (RuntimeException failure) {
-            throw new ApiException(503,"SERVICE_UNAVAILABLE","评论未保存，请稍后重试");
-        }
-        return new CommentCreated(read.project(comment),repository.count(id,true));
+        return commentTransaction.execute(status -> {
+            if (governance.restrictedReadOnly(actor,"COMMENT")) {
+                throw new ApiException(403,"COMMENTING_RESTRICTED","当前账号不可评论");
+            }
+            var parent=visibleLocked(id);
+            if (!parent.commentsEnabled()) throw new ApiException(409,"COMMENTS_CLOSED","该帖已关闭评论");
+            var comment=repository.insertComment(id,actor,body,clock.instant());
+            try {
+                String commentId=Long.toString(comment.id());
+                String postId=Long.toString(id);
+                notifications.notify(commentId,"COMMENT",List.of(parent.authorId()),"POST",postId,
+                        Map.of("commentId",commentId,"postId",postId));
+            } catch (RuntimeException failure) {
+                throw new ApiException(503,"SERVICE_UNAVAILABLE","评论未保存，请稍后重试");
+            }
+            return new CommentCreated(read.project(comment),repository.count(id,true));
+        });
     }
 
     @Transactional(isolation=Isolation.READ_COMMITTED)
