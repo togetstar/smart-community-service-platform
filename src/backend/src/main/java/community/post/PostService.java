@@ -84,10 +84,15 @@ public class PostService {
         if (key==null||!key.matches("[A-Za-z0-9_-]{1,128}")) throw ApiException.invalid();
         String hash=PublishRequestHash.calculate(boardId,title,body,anonymous);
         try {
+            var existing=posts.submission(actor,key);
+            if (existing.isPresent()) return replay(existing.get(),hash);
+            if (governance.restricted(actor,"POST")) {
+                throw new ApiException(403,"POSTING_RESTRICTED","当前账号不可发帖");
+            }
             return publishTransaction.execute(tx -> {
-                var existing=posts.submission(actor,key);
-                if (existing.isPresent()) return replay(existing.get(),hash);
-                if (governance.restricted(actor,"POST")) {
+                var raced=posts.submission(actor,key);
+                if (raced.isPresent()) return replay(raced.get(),hash);
+                if (governance.restrictedReadOnly(actor,"POST")) {
                     throw new ApiException(403,"POSTING_RESTRICTED","当前账号不可发帖");
                 }
                 if (!posts.activeBoard(boardId,true)) throw ApiException.boardUnavailable(409);
