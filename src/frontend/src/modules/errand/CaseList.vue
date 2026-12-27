@@ -20,20 +20,22 @@ onMounted(() => load())
     <RouterLink to="/errands">返回跑腿大厅</RouterLink>
     <div class="section-heading">
       <h1>跑腿纠纷管理</h1>
-      <select v-model="status" :disabled="busy" @change="load()" aria-label="处理状态">
-        <option value="PENDING">待处理</option><option value="RESOLVED">已结案</option>
-      </select>
+      <a-select v-model="status" :disabled="busy" @change="load()" aria-label="处理状态">
+        <a-option value="PENDING">待处理</a-option><a-option value="RESOLVED">已结案</a-option>
+      </a-select>
     </div>
-    <p class="error" v-if="error" role="alert">{{ error }}</p>
+    <a-alert type="error" v-if="error" role="alert">{{ error }}</a-alert>
     <template v-if="result">
-      <RouterLink class="card post-row" v-for="item in result.items" :key="item.id" :to="'/admin/errand-disputes/' + item.id">
-        <span class="muted">纠纷 #{{ item.id }} · 任务 #{{ item.taskId }} · {{ dateText(item.createdAt) }}</span>
-        {{ item.description }}
+      <RouterLink class="case-row" v-for="item in result.items" :key="item.id" :to="'/admin/errand-disputes/' + item.id">
+        <a-card hoverable :bordered="false">
+          <div class="meta">纠纷 #{{ item.id }} · 任务 #{{ item.taskId }} · {{ dateText(item.createdAt) }}</div>
+          {{ item.description }}
+        </a-card>
       </RouterLink>
-      <p v-if="!result.items.length" class="empty">暂无纠纷记录</p>
+      <a-empty v-if="!result.items.length" description="暂无纠纷记录" />
       <div class="paging" v-if="result.page > 1 || result.hasNext">
-        <el-button :disabled="result.page === 1" @click="load(result.page - 1)">上一页</el-button>
-        <el-button :disabled="!result.hasNext" @click="load(result.page + 1)">下一页</el-button>
+        <a-button :disabled="result.page === 1" @click="load(result.page - 1)">上一页</a-button>
+        <a-button :disabled="!result.hasNext" @click="load(result.page + 1)">下一页</a-button>
       </div>
     </template>
   </section>

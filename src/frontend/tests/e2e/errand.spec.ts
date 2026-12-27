@@ -29,3 +29,18 @@ test('M7：两名学生发布、接单、交付并确认，交接内容仅按需
     await expect(a.getByText('已完成', { exact: true })).toBeVisible()
   } finally { await publisher.close(); await runner.close() }
 })
+
+test('M7：从首页进入跑腿大厅、筛选报酬并切换到我的任务', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '进入跑腿大厅' }).click()
+  await expect(page).toHaveURL(/\/errands$/)
+  await page.getByLabel('最低报酬').fill('10')
+  await page.getByLabel('最高报酬').fill('5')
+  await page.getByRole('button', { name: '筛选' }).click()
+  await expect(page.getByText('最低报酬不能高于最高报酬')).toBeVisible()
+  await page.getByRole('button', { name: '发布任务' }).click()
+  await expect(page.getByLabel('接单截止时间（北京时间）')).toHaveAttribute('type', 'datetime-local')
+  await page.locator('nav').getByText('我的任务', { exact: true }).click()
+  await expect(page).toHaveURL(/\/me\/errands$/)
+  await expect(page.getByRole('button', { name: '我发布的' })).toHaveAttribute('aria-pressed', 'true')
+})

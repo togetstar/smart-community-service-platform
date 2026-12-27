@@ -13,7 +13,10 @@ const session = useSession()
 const boards = ref<Board[]>([])
 const boardError = ref(false)
 const q = ref('')
-const selected = computed(() => route.path === '/' && route.query.board ? 'board-' + route.query.board : route.path)
+const selected = computed(() => {
+  if (route.meta.errand && route.path !== '/me/errands') return '/errands'
+  return route.path === '/' && route.query.board ? 'board-' + route.query.board : route.path
+})
 watch(() => route.fullPath, () => { q.value = String(route.query.q || '') }, { immediate: true })
 
 function search() {
@@ -63,7 +66,7 @@ onMounted(() => {
       <nav>
         <a-menu :selected-keys="[selected]">
           <a-menu-item key="/" @click="router.push('/')"><icon-apps />帖子广场</a-menu-item>
-          <a-menu-item key="tasks" @click="comingSoon('跑腿大厅')"><icon-thunderbolt />跑腿大厅</a-menu-item>
+          <a-menu-item key="/errands" @click="router.push('/errands')"><icon-thunderbolt />跑腿大厅</a-menu-item>
           <a-menu-item-group title="话题板块">
             <a-menu-item v-if="boardError" key="retry" @click="loadBoards">重新加载板块</a-menu-item>
             <a-menu-item v-for="board in boards" :key="'board-' + board.id" role="button" tabindex="0"
@@ -75,7 +78,7 @@ onMounted(() => {
           <a-menu-item-group title="我的社区">
             <a-menu-item key="/me/posts" @click="router.push('/me/posts')"><icon-file />我的帖子</a-menu-item>
             <a-menu-item key="/me/favorites" @click="router.push('/me/favorites')"><icon-star />我的收藏</a-menu-item>
-            <a-menu-item key="mine" @click="comingSoon('我的任务')"><icon-schedule />我的任务</a-menu-item>
+            <a-menu-item key="/me/errands" @click="router.push('/me/errands')"><icon-schedule />我的任务</a-menu-item>
             <a-menu-item key="reports" @click="comingSoon('我的举报')"><icon-safe />我的举报</a-menu-item>
             <a-menu-item key="pet" @click="comingSoon('我的宠物')"><icon-heart />我的宠物</a-menu-item>
           </a-menu-item-group>
@@ -96,7 +99,7 @@ onMounted(() => {
         <a-card :bordered="false">
           <h2><icon-thunderbolt /> 校园跑腿</h2>
           <p>发布需求，或帮同学完成任务。</p>
-          <a-button long @click="comingSoon('跑腿大厅')">进入跑腿大厅</a-button>
+          <a-button long @click="router.push('/errands')">进入跑腿大厅</a-button>
         </a-card>
         <div class="links">
           <a-button type="text" @click="comingSoon('社区规则')">社区规则</a-button>

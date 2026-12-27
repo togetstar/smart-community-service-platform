@@ -35,41 +35,45 @@ watch([scope, () => session.user?.userId], () => load(), { immediate: true })
 
 <template>
   <section class="errands">
-    <div class="section-heading">
-      <div><h1>校园跑腿</h1><span class="muted">报酬线下结算 · 截止时间仅限制接单</span></div>
-      <div class="actions"><RouterLink to="/admin/errand-disputes">纠纷管理</RouterLink>
-        <RouterLink class="primary-link" to="/errands/new">发布任务</RouterLink></div>
-    </div>
-    <div class="actions tabs">
-      <button v-for="(title, key) in { '': '任务大厅', publisher: '我发布的', acceptor: '我接的' }" :key="key"
-        :aria-pressed="scope === key" @click="scope = key">{{ title }}</button>
-    </div>
-    <form class="actions filters" @submit.prevent="load()">
-      <template v-if="!scope">
-        <select v-model="status" aria-label="任务状态">
-          <option value="">可接任务</option>
-          <option v-for="(title,key) in labels" :key="key" :value="key">{{ title }}</option>
-        </select>
-        <input v-model.trim="low" inputmode="decimal" placeholder="最低报酬（元）" aria-label="最低报酬">
-        <input v-model.trim="high" inputmode="decimal" placeholder="最高报酬（元）" aria-label="最高报酬">
-      </template>
-      <el-button native-type="submit" :disabled="busy">{{ scope ? '刷新' : '筛选' }}</el-button>
-    </form>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <a-card :bordered="false">
+      <div class="section-heading">
+        <div><h1>校园跑腿</h1><span class="muted">报酬线下结算 · 截止时间仅限制接单</span></div>
+        <div class="actions"><RouterLink to="/admin/errand-disputes">纠纷管理</RouterLink>
+          <a-button type="primary" @click="$router.push('/errands/new')">发布任务</a-button></div>
+      </div>
+      <div class="actions tabs">
+        <a-button :type="scope === key ? 'primary' : 'text'" v-for="(title, key) in { '': '任务大厅', publisher: '我发布的', acceptor: '我接的' }" :key="key"
+          :aria-pressed="scope === key" @click="scope = key">{{ title }}</a-button>
+      </div>
+      <form class="actions filters" @submit.prevent="load()">
+        <template v-if="!scope">
+          <a-select v-model="status" aria-label="任务状态">
+            <a-option value="">可接任务</a-option>
+            <a-option v-for="(title,key) in labels" :key="key" :value="key">{{ title }}</a-option>
+          </a-select>
+          <a-input v-model.trim="low" placeholder="最低报酬（元）" :input-attrs="{ inputmode: 'decimal', 'aria-label': '最低报酬' }" />
+          <a-input v-model.trim="high" placeholder="最高报酬（元）" :input-attrs="{ inputmode: 'decimal', 'aria-label': '最高报酬' }" />
+        </template>
+        <a-button type="primary" html-type="submit" :disabled="busy">{{ scope ? '刷新' : '筛选' }}</a-button>
+      </form>
+    </a-card>
+    <a-alert type="error" v-if="error" role="alert">{{ error }}</a-alert>
     <p v-else-if="busy" class="empty">正在加载…</p>
     <template v-if="result">
       <div class="task-grid">
-        <RouterLink v-for="item in result.items" :key="item.id" :to="'/errands/' + item.id" class="card task-card">
-          <div class="split"><span class="board-label">{{ labels[item.status] }}</span><strong>{{ money(item.rewardCents) }}</strong></div>
-          <h2>{{ item.summary }}</h2>
-          <span class="muted">接单截止 {{ dateText(item.deadlineAt) }}</span>
+        <RouterLink v-for="item in result.items" :key="item.id" :to="'/errands/' + item.id" class="task-card">
+          <a-card hoverable :bordered="false">
+            <div class="split"><a-tag color="arcoblue">{{ labels[item.status] }}</a-tag><strong>{{ money(item.rewardCents) }}</strong></div>
+            <h2>{{ item.summary }}</h2>
+            <span class="muted">接单截止 {{ dateText(item.deadlineAt) }}</span>
+          </a-card>
         </RouterLink>
       </div>
-      <p v-if="!result.items.length" class="card empty">暂无符合条件的任务</p>
+      <a-empty v-if="!result.items.length" description="暂无符合条件的任务" />
       <div class="paging" v-if="result.hasNext || result.page > 1">
-        <el-button :disabled="result.page === 1" @click="load(result.page - 1)">上一页</el-button>
+        <a-button :disabled="result.page === 1" @click="load(result.page - 1)">上一页</a-button>
         第 {{ result.page }} 页
-        <el-button :disabled="!result.hasNext" @click="load(result.page + 1)">下一页</el-button>
+        <a-button :disabled="!result.hasNext" @click="load(result.page + 1)">下一页</a-button>
       </div>
     </template>
   </section>
