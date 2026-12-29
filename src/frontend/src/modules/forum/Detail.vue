@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorText, forum, type Detail } from '../../api/forum'
 import { useSession } from '../../stores/session'
 
+import { comingSoon } from '../../comingSoon'
+import { IconThumbUp, IconStar, IconLeft } from '@arco-design/web-vue/es/icon'
+
 const route = useRoute()
 const router = useRouter()
 const session = useSession()
@@ -16,6 +19,7 @@ let readNumber = 0
 const id = String(route.params.id)
 
 async function load(page = 1) {
+  error.value = ''
   const number = ++readNumber
   loading.value = true
   try {
@@ -53,11 +57,9 @@ function submitComment() {
   void mutate(async () => { await forum.comment(id, comment.value); comment.value = '' })
 }
 function removeComment(commentId: string) {
-  if (!window.confirm('确认撤回这条评论？')) return
   void mutate(() => forum.deleteComment(commentId))
 }
 async function removePost() {
-  if (!window.confirm('确认删除这篇帖子？')) return
   busy.value = true
   try { await forum.remove(id); await router.push('/me/posts') }
   catch (cause) { error.value = errorText(cause) }
@@ -67,49 +69,65 @@ onMounted(() => load())
 </script>
 
 <template>
-  <RouterLink to="/" class="back">← 返回帖子广场</RouterLink>
-  <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="loading" class="muted">加载中…</p>
-  <p v-else-if="!post" class="panel empty">帖子不存在或不可访问</p>
+  <RouterLink to="/" class="back"><icon-left /> 返回帖子广场</RouterLink>
+  <a-alert v-if="error" type="error">{{ error }}</a-alert>
+  <a-skeleton v-if="loading && !post" animation><a-skeleton-line :rows="5" /></a-skeleton>
+  <a-card v-else-if="!post" :bordered="false"><a-empty description="帖子不存在或不可访问" /></a-card>
   <template v-if="post">
-    <article class="panel detail">
-      <span class="board-label">{{ post.board.name }}</span>
+    <a-card class="detail" :bordered="false">
+      <a-tag color="arcoblue">{{ post.board.name }}</a-tag>
       <h1>{{ post.title }}</h1>
-      <div class="meta"><span>{{ post.author.displayName }}</span><time>{{ new Date(post.publishedAt).toLocaleString() }}</time></div>
+      <div class="meta">
+        <span>{{ post.author.displayName }}</span>
+        <time>{{ new Date(post.publishedAt).toLocaleString() }}</time>
+        <a-button v-if="post.author.kind === 'NAMED' && !post.viewer?.isAuthor" type="text" size="small" @click="comingSoon('私信')">申请私信</a-button>
+      </div>
       <div class="post-body">{{ post.body }}</div>
       <div class="actions">
-        <el-button :disabled="!post.viewer || busy" :type="post.viewer?.liked ? 'primary' : 'default'" @click="toggleLike">
-          {{ post.viewer?.liked ? '已点赞' : '点赞' }} {{ post.likeCount }}
-        </el-button>
-        <el-button :disabled="!post.viewer || busy" @click="toggleFavorite">{{ post.viewer?.favorited ? '取消收藏' : '收藏' }}</el-button>
+        <a-button :disabled="!post.viewer || busy" :type="post.viewer?.liked ? 'primary' : 'secondary'" @click="toggleLike">
+          <template #icon><icon-thumb-up /></template>{{ post.viewer?.liked ? '已点赞' : '点赞' }} {{ post.likeCount }}
+        </a-button>
+        <a-button :disabled="!post.viewer || busy" @click="toggleFavorite">
+          <template #icon><icon-star /></template>{{ post.viewer?.favorited ? '取消收藏' : '收藏' }}
+        </a-button>
         <template v-if="post.viewer?.isAuthor">
           <RouterLink :to="'/posts/' + id + '/edit'">编辑</RouterLink>
-          <el-button :disabled="busy" @click="mutate(() => forum.commentSetting(id, !post!.commentsEnabled))">
+          <a-button :disabled="busy" @click="mutate(() => forum.commentSetting(id, !post!.commentsEnabled))">
             {{ post.commentsEnabled ? '关闭评论' : '开启评论' }}
-          </el-button>
-          <el-button type="danger" plain :disabled="busy" @click="removePost">删除帖子</el-button>
+          </a-button>
+          <a-popconfirm content="确认删除这篇帖子？" @ok="removePost">
+            <a-button status="danger" :disabled="busy">删除帖子</a-button>
+          </a-popconfirm>
         </template>
+        <a-button v-else type="text" @click="comingSoon('举报')">举报</a-button>
       </div>
       <p v-if="!post.viewer" class="muted">登录后可以点赞、收藏和评论。</p>
-    </article>
-    <section class="panel detail">
-      <h2>评论（{{ post.commentCount }}）</h2>
+    </a-card>
+    <a-card :bordered="false">
+      <template #title><h2>评论（{{ post.commentCount }}）</h2></template>
       <form v-if="post.viewer && post.commentsEnabled" @submit.prevent="submitComment">
-        <el-input v-model="comment" type="textarea" :rows="3" maxlength="2000" show-word-limit placeholder="写下你的评论" />
-        <el-button type="primary" native-type="submit" :disabled="busy || !comment.trim()">发表评论</el-button>
+        <a-textarea v-model="comment" :auto-size="{ minRows: 3, maxRows: 10 }" :max-length="2000"
+          :disabled="busy" show-word-limit placeholder="写下你的评论" />
+        <a-button type="primary" html-type="submit" :disabled="busy || !comment.trim()">发表评论</a-button>
       </form>
       <p v-else-if="!post.commentsEnabled" class="muted">帖主已关闭评论，历史评论仍可查看。</p>
-      <p v-if="!post.comments.items.length" class="muted">暂无评论</p>
-      <div v-for="item in post.comments.items" :key="item.id" class="comment">
-        <div class="meta"><strong>{{ item.author.displayName }}</strong><time>{{ new Date(item.createdAt).toLocaleString() }}</time></div>
-        <p class="comment-body">{{ item.body }}</p>
-        <el-button v-if="item.author.kind === 'NAMED' && session.user?.userId === item.author.userId"
-                   size="small" :disabled="busy" @click="removeComment(item.id)">撤回</el-button>
+      <a-empty v-if="!post.comments.items.length" description="暂无评论" />
+      <a-comment v-for="item in post.comments.items" :key="item.id" :author="item.author.displayName"
+        :datetime="new Date(item.createdAt).toLocaleString()">
+        <template #avatar><a-avatar>{{ item.author.displayName.slice(0, 1) }}</a-avatar></template>
+        <template #content><div class="comment-body">{{ item.body }}</div></template>
+        <template #actions>
+          <a-popconfirm v-if="item.author.kind === 'NAMED' && session.user?.userId === item.author.userId"
+            content="确认撤回这条评论？" @ok="removeComment(item.id)">
+            <a-button type="text" size="small" :disabled="busy">撤回</a-button>
+          </a-popconfirm>
+          <a-button v-else type="text" size="small" @click="comingSoon('举报')">举报</a-button>
+        </template>
+      </a-comment>
+      <div v-if="post.comments.page > 1 || post.comments.hasNext" class="paging">
+        <a-button :disabled="loading || post.comments.page === 1" @click="load(post.comments.page - 1)">上一页</a-button>
+        <a-button :disabled="loading || !post.comments.hasNext" @click="load(post.comments.page + 1)">下一页</a-button>
       </div>
-      <div class="paging">
-        <el-button :disabled="post.comments.page === 1" @click="load(post.comments.page - 1)">上一页</el-button>
-        <el-button :disabled="!post.comments.hasNext" @click="load(post.comments.page + 1)">下一页</el-button>
-      </div>
-    </section>
+    </a-card>
   </template>
 </template>

@@ -8,7 +8,9 @@ test('M7：两名学生发布、接单、交付并确认，交接内容仅按需
       await context.addCookies([{ name: 'community_session', value: 'token' + (index + 1), url: 'http://127.0.0.1:5173' }])
     }
     const a = await publisher.newPage(), b = await runner.newPage()
-    await a.goto('/errands/new')
+    await a.goto('/')
+    await a.getByRole('button', { name: '进入跑腿大厅' }).click()
+    await a.getByRole('button', { name: '发布任务' }).click()
     await a.getByLabel('任务概要').fill('代取预约书')
     await a.getByLabel('公开内容').fill('从图书馆取书')
     await a.getByLabel(/报酬/).fill('5.00')

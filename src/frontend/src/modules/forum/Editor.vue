@@ -72,25 +72,31 @@ async function save() {
 </script>
 
 <template>
-  <RouterLink :to="editId ? '/me/posts' : '/'" class="back">← 返回</RouterLink>
-  <section class="panel detail editor">
-    <h1>{{ editId ? '编辑帖子' : '发布帖子' }}</h1>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-if="loading" class="muted">加载中…</p>
-    <form v-if="allowed" class="editor-form" @submit.prevent="save">
-      <label for="post-board">话题板块</label>
-      <el-select id="post-board" v-model="form.boardId" placeholder="选择板块" :disabled="busy">
-        <el-option v-for="board in boards" :key="board.id" :label="board.name" :value="board.id" />
-      </el-select>
-      <label for="post-title">标题</label>
-      <el-input id="post-title" v-model="form.title" maxlength="120" show-word-limit :disabled="busy" />
-      <label for="post-body">正文</label>
-      <el-input id="post-body" v-model="form.body" type="textarea" :rows="9" maxlength="10000" show-word-limit :disabled="busy" />
-      <el-checkbox v-if="!editId" v-model="form.isAnonymous" :disabled="busy">匿名发布</el-checkbox>
-      <el-button type="primary" native-type="submit"
-                 :disabled="busy || !form.boardId || !form.title.trim() || !form.body.trim()">
-        {{ busy ? '保存中…' : editId ? '保存修改' : '发布帖子' }}
-      </el-button>
-    </form>
-  </section>
+  <a-card :bordered="false" class="editor">
+    <template #title><h1>{{ editId ? '编辑帖子' : '发布帖子' }}</h1></template>
+    <template #extra><RouterLink :to="editId ? '/posts/' + editId : '/'">返回</RouterLink></template>
+    <a-alert v-if="error" type="error">{{ error }}</a-alert>
+    <a-skeleton v-if="loading" animation><a-skeleton-line :rows="5" /></a-skeleton>
+    <a-form v-if="allowed" :model="form" layout="vertical" :disabled="busy" @submit-success="save">
+      <a-form-item field="boardId" label="话题板块">
+        <a-select v-model="form.boardId" placeholder="选择板块">
+          <a-option v-for="board in boards" :key="board.id" :value="board.id">{{ board.name }}</a-option>
+        </a-select>
+      </a-form-item>
+      <a-form-item field="title" label="标题">
+        <a-input :input-attrs="{ id: 'post-title' }" v-model="form.title" :max-length="120" show-word-limit placeholder="用一句话概括主题" />
+      </a-form-item>
+      <a-form-item field="body" label="正文">
+        <a-textarea :textarea-attrs="{ id: 'post-body' }" v-model="form.body" :auto-size="{ minRows: 9, maxRows: 22 }"
+          :max-length="10000" show-word-limit placeholder="分享你的想法或问题…" />
+      </a-form-item>
+      <div class="actions">
+        <a-checkbox v-if="!editId" v-model="form.isAnonymous">匿名发布</a-checkbox>
+        <a-button type="primary" html-type="submit" :loading="busy"
+          :disabled="busy || !form.boardId || !form.title.trim() || !form.body.trim()">
+          {{ editId ? '保存修改' : '发布帖子' }}
+        </a-button>
+      </div>
+    </a-form>
+  </a-card>
 </template>

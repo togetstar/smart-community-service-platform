@@ -38,7 +38,8 @@ public class ForumSecurityConfiguration {
                 .filter(origin -> !origin.isEmpty()).collect(Collectors.toUnmodifiableSet());
         return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**",
                         "/errands", "/errands/**", "/cancellations/**", "/disputes/**", "/me/errands",
-                        "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**", "/me/posts", "/me/favorites")
+                        "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**",
+                        "/me/posts", "/me/favorites", "/me/pet", "/me/pet/check-ins")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)

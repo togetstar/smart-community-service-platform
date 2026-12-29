@@ -31,6 +31,7 @@ public class ForumBrowserFixture {
         return args -> {
             ForumFixtures.reset(db, dataSource, false);
             ErrandFixtures.install(dataSource, false);
+            PetFixture.install(dataSource);
             for (int i = 1; i <= 20; i++) {
                 posts.publish(2, "fixture-" + i, 12, "校园测试帖子 " + i, "测试数据，仅用于浏览器验证", false);
             }

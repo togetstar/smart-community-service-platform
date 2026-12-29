@@ -19,19 +19,28 @@ async function remove(id: string) {
 onMounted(() => load())
 </script>
 <template>
-  <h1>我的收藏</h1>
-  <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="loading" class="muted">加载中…</p>
-  <p v-else-if="!items.length && !error" class="panel empty">暂无收藏</p>
-  <article v-for="item in items" :key="item.postId" class="panel post-row">
-    <template v-if="item.available && item.post">
-      <span class="board-label">{{ item.post.board.name }}</span>
-      <RouterLink class="post-title" :to="'/posts/' + item.postId">{{ item.post.title }}</RouterLink>
-      <div class="meta">{{ item.post.author.displayName }}</div>
-    </template>
-    <p v-else class="muted">原帖已失效</p>
-    <el-button size="small" @click="remove(item.postId)">取消收藏</el-button>
-  </article>
-  <div class="paging"><el-button :disabled="loading || page === 1" @click="load(page - 1)">上一页</el-button>
-    <el-button :disabled="loading || !hasNext" @click="load(page + 1)">下一页</el-button></div>
+  <a-card :bordered="false">
+    <template #title><h1>我的收藏</h1></template>
+    <a-alert v-if="error" type="error">{{ error }}</a-alert>
+    <a-skeleton v-else-if="loading" animation><a-skeleton-line :rows="5" /></a-skeleton>
+    <a-empty v-else-if="!items.length" description="暂无收藏" />
+    <a-list v-else :bordered="false">
+      <a-list-item v-for="item in items" :key="item.postId" class="post-row">
+        <template v-if="item.available && item.post">
+          <div class="meta">
+            <span>{{ item.post.author.displayName }}</span>
+            <a-tag color="arcoblue">{{ item.post.board.name }}</a-tag>
+          </div>
+          <RouterLink class="post-title" :to="'/posts/' + item.postId">{{ item.post.title }}</RouterLink>
+        </template>
+        <span v-else class="muted">原帖已失效</span>
+        <template #actions><a-button size="small" @click="remove(item.postId)">取消收藏</a-button></template>
+      </a-list-item>
+    </a-list>
+    <div v-if="page > 1 || hasNext" class="paging">
+      <a-button :disabled="page === 1 || loading" @click="load(page - 1)">上一页</a-button>
+      第 {{ page }} 页
+      <a-button :disabled="!hasNext || loading" @click="load(page + 1)">下一页</a-button>
+    </div>
+  </a-card>
 </template>
