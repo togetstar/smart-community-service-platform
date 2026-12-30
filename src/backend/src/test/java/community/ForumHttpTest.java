@@ -979,6 +979,105 @@ class ForumHttpTest {
                 .isEqualTo(users);
     }
 
+    private void governance() throws Exception { testsupport.ForumFixtures.governance(db,usingMysql()); }
+
+    private static final String REMOVE="{\"action\":\"CONTENT_REMOVED\",\"reason\":\"违规\",\"conclusion\":\"已下架\"}";
+
+    @Test
+    void governanceReportRollbackAndRevocation() throws Exception {
+        governance();
+        String post=publish(1,BODY,"report");
+        String body="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        assertThat(request("POST","/reports",1,body,null).status()).isEqualTo(400);
+        var first=request("POST","/reports",2,body,null);
+        assertThat(first.status()).isEqualTo(201);
+        String id=first.json().get("reportId").asText();
+        assertThat(request("POST","/reports",2,body,null).json().get("duplicate").asBoolean()).isTrue();
+        assertThat(request("GET","/me/reports/"+id,1,null,null).status()).isEqualTo(404);
+        assertThat(request("GET","/admin/reports",2,null,null).status()).isEqualTo(403);
+        assertThat(request("GET","/admin/reports",3,null,null).json().get("items").size()).isEqualTo(1);
+        String path="/admin/reports/"+id+"/handle";
+        db.execute("ALTER TABLE notification ADD CONSTRAINT fault CHECK (type<>'REPORT_RESULT')");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(503);
+        assertThat(count("admin_audit_log")).isZero();
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(200);
+        db.execute("ALTER TABLE notification DROP CONSTRAINT fault");
+        db.update("DELETE FROM user_role");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(403);
+        db.update("INSERT INTO user_role VALUES(3,1)");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(200);
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(409);
+        assertThat(count("admin_audit_log")).isEqualTo(2);
+        assertThat(count("notification")).isOne();
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(404);
+        assertThat(request("GET","/posts?q=100",null,null,null).json().get("items").size()).isZero();
+        assertThat(request("GET","/me/reports/"+id,2,null,null).json().get("status").asText()).isEqualTo("UPHELD");
+    }
+
+    @Test
+    void governanceRestrictionsAndBoards() throws Exception {
+        governance();
+        String body="{\"type\":\"POST\",\"reason\":\"刷屏\"}";
+        String path="/admin/users/1/restrictions";
+        var limit=request("POST",path,3,body,null);
+        assertThat(limit.status()).isEqualTo(201);
+        assertThat(request("POST",path,3,body,null).status()).isEqualTo(409);
+        assertThat(request("POST","/posts",1,BODY,"blocked").code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(request("GET","/me/restrictions/current",1,null,null).json().get("items").size()).isOne();
+        String revoke=path+"/"+limit.json().get("restrictionId").asText()+"/revoke";
+        String reason="{\"reason\":\"调整\"}";
+        assertThat(request("POST",revoke,3,reason,null).status()).isEqualTo(200);
+        String post=publish(1,BODY,"allowed");
+        assertThat(request("POST","/admin/boards/12/disable",3,reason,null).status()).isEqualTo(200);
+        assertThat(request("POST","/posts",1,BODY,"disabled").status()).isNotEqualTo(201);
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(200);
+        assertThat(request("GET","/admin/audit-logs",3,null,null).json().get("items").size()).isEqualTo(3);
+    }
+
+    @Test
+    void governanceConcurrentCommentReports() throws Exception {
+        governance();
+        String post=publish(1,BODY,"comment");
+        String comment=request("POST","/posts/"+post+"/comments",2,"{\"body\":\"评论\"}",null)
+                .json().get("comment").get("id").asText();
+        String body="{\"targetType\":\"COMMENT\",\"targetId\":\""+comment+"\",\"reason\":\"ABUSE\"}";
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST","/reports",1,body,null));
+            var b=pool.submit(()->request("POST","/reports",1,body,null));
+            assertThat(java.util.List.of(a.get().status(),b.get().status())).containsExactlyInAnyOrder(200,201);
+            assertThat(count("report")).isOne();
+            String path="/admin/reports/"+a.get().json().get("reportId").asText()+"/handle";
+            var c=pool.submit(()->request("POST",path,3,REMOVE,null));
+            var d=pool.submit(()->request("POST",path,3,REMOVE,null));
+            assertThat(java.util.List.of(c.get().status(),d.get().status())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(count("admin_audit_log")).isEqualTo(2);
+        assertThat(request("GET","/posts/"+post,null,null,null).json().get("commentCount").asInt()).isZero();
+    }
+
+    @Test
+    void governanceAuditFaultAndRestrictionRollback() throws Exception {
+        governance();
+        String board="{\"name\":\"活动\",\"sortOrder\":4,\"reason\":\"分类\"}";
+        db.execute("ALTER TABLE admin_audit_log ADD CONSTRAINT audit_fault CHECK (action<>'BOARD_CREATE')");
+        assertThat(request("POST","/admin/boards",3,board,null).status()).isEqualTo(503);
+        assertThat(count("board")).isEqualTo(3);
+        db.execute("ALTER TABLE admin_audit_log DROP CONSTRAINT audit_fault");
+        var created=request("POST","/admin/boards",3,board,null);
+        assertThat(created.status()).isEqualTo(201);
+        String url="/admin/boards/"+created.json().get("boardId").asText();
+        assertThat(request("PATCH",url,3,board.replace("活动","互助"),null).status()).isEqualTo(200);
+        String path="/admin/users/2/restrictions";
+        var result=request("POST",path,3,"{\"type\":\"COMMENT\",\"reason\":\"刷屏\"}",null);
+        assertThat(result.status()).isEqualTo(201);
+        db.execute("ALTER TABLE notification ADD CONSTRAINT restore_fault CHECK (type<>'ACCOUNT_RESTORED')");
+        String revoke=path+"/"+result.json().get("restrictionId").asText()+"/revoke";
+        assertThat(request("POST",revoke,3,"{\"reason\":\"复查\"}",null).status()).isEqualTo(503);
+        assertThat(statusOf(2,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(count("admin_audit_log")).isEqualTo(3);
+        assertThat(count("notification")).isOne();
+    }
+
     private String statusOf(long user,String type) {
         return db.queryForObject("SELECT status FROM user_restriction WHERE user_id=? AND type=?",
                 String.class,user,type);

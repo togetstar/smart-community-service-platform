@@ -37,6 +37,8 @@ public class ForumSecurityConfiguration {
         var origins = Arrays.stream(allowedOrigins.split(",")).map(String::strip)
                 .filter(origin -> !origin.isEmpty()).collect(Collectors.toUnmodifiableSet());
         return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**",
+                        "/reports", "/me/reports/**", "/me/restrictions/current", "/me/permissions",
+                        "/admin/reports/**", "/admin/users/**", "/admin/boards/**", "/admin/audit-logs",
                         "/errands", "/errands/**", "/cancellations/**", "/disputes/**", "/me/errands",
                         "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**",
                         "/me/posts", "/me/favorites", "/me/pet", "/me/pet/check-ins")

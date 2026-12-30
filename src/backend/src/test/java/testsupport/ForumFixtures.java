@@ -13,10 +13,21 @@ import java.time.Instant;
 public final class ForumFixtures {
     private ForumFixtures() {}
 
+    public static void governance(JdbcTemplate db, boolean mysql) throws Exception {
+        String sql=new org.springframework.core.io.ClassPathResource("db/migration/V20261230000001__m4.sql")
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        if (!mysql) sql=sql.replace(" STORED","");
+        for (String statement:sql.split(";")) if (!statement.isBlank()) db.execute(statement);
+        db.update("INSERT INTO `role`(id,code) VALUES(1,'test')");
+        db.update("INSERT INTO user_role VALUES(3,1)");
+        db.update("INSERT INTO role_permission SELECT 1,id FROM permission");
+    }
+
     public static void reset(JdbcTemplate db, DataSource dataSource, boolean mysql) throws Exception {
         if (mysql) {
             if (!"community_m2m3_test".equals(db.queryForObject("SELECT DATABASE()", String.class))) throw new IllegalStateException("Refusing to reset a non-test database");
             for (String table : java.util.List.of("notification","favorite","post_like","comment","post","board",
+                    "admin_audit_log","report","role_permission","user_role","permission","`role`",
                     "user_restriction","auth_session","user_account")) db.execute("DROP TABLE IF EXISTS "+table);
         } else {
             try (var connection = dataSource.getConnection()) {
@@ -31,8 +42,8 @@ public final class ForumFixtures {
                 """);
         db.execute("""
                 CREATE TABLE user_restriction(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT NOT NULL,
-                  type VARCHAR(16) NOT NULL,reason VARCHAR(500) NOT NULL,start_at TIMESTAMP NOT NULL,
-                  end_at TIMESTAMP,status VARCHAR(16) NOT NULL,created_by BIGINT NOT NULL,
+                  type VARCHAR(16) NOT NULL,reason VARCHAR(500) NOT NULL,start_at DATETIME(6) NOT NULL,
+                  end_at DATETIME(6),status VARCHAR(16) NOT NULL,created_by BIGINT NOT NULL,
                   revoked_at TIMESTAMP,revoked_by BIGINT)
                 """);
         db.execute("""

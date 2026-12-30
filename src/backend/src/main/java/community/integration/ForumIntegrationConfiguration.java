@@ -48,7 +48,24 @@ public class ForumIntegrationConfiguration {
             if (!TransactionSynchronizationManager.isActualTransactionActive()) {
                 throw new IllegalStateException("Comment notification requires the caller transaction");
             }
-            // This temporary adapter only supports the event M3 sends. The M6 bean owns other events.
+            // Temporary M4 adapter. Join the caller transaction just like M3.
+            String title = switch (type) {
+                case "REPORT_RESULT" -> "举报已有处理结果";
+                case "ACCOUNT_RESTRICTED" -> "账号权限已受限";
+                case "ACCOUNT_RESTORED" -> "账号权限已恢复";
+                default -> null;
+            };
+            if (title != null) {
+                String expected = type.equals("REPORT_RESULT") ? "REPORT" : "RESTRICTION";
+                if (!expected.equals(targetType) || recipientIds.size()!=1) throw new IllegalArgumentException();
+                Inputs.id(eventId);
+                jdbc.sql("""
+                        INSERT INTO notification(user_id,type,event_id,title,summary,target_type,target_id,created_at)
+                        VALUES(?,?,?,?,?,?,?,?)
+                        """).params(recipientIds.getFirst(),type,eventId,title,title,targetType,
+                                Inputs.id(targetId),Timestamp.from(clock.instant())).update();
+                return;
+            }
             if (!"COMMENT".equals(type) || !"POST".equals(targetType)
                     || recipientIds == null || recipientIds.isEmpty()
                     || recipientIds.stream().anyMatch(id -> id == null || id <= 0)) {

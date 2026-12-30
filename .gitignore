@@ -10,3 +10,4 @@ src/frontend/test-results/
 src/frontend/playwright-report/
 
 /deploy/server/deploy.ps1
+.trae/

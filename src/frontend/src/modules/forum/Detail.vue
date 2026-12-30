@@ -5,6 +5,7 @@ import { ApiError, errorText, forum, type Detail } from '../../api/forum'
 import { useSession } from '../../stores/session'
 
 import { comingSoon } from '../../comingSoon'
+import ReportButton from '../governance/ReportButton.vue'
 import { IconThumbUp, IconStar, IconLeft } from '@arco-design/web-vue/es/icon'
 
 const route = useRoute()
@@ -99,7 +100,7 @@ onMounted(() => load())
             <a-button status="danger" :disabled="busy">删除帖子</a-button>
           </a-popconfirm>
         </template>
-        <a-button v-else type="text" @click="comingSoon('举报')">举报</a-button>
+        <ReportButton v-else-if="post.viewer" type="POST" :id="post.id" />
       </div>
       <p v-if="!post.viewer" class="muted">登录后可以点赞、收藏和评论。</p>
     </a-card>
@@ -121,7 +122,7 @@ onMounted(() => load())
             content="确认撤回这条评论？" @ok="removeComment(item.id)">
             <a-button type="text" size="small" :disabled="busy">撤回</a-button>
           </a-popconfirm>
-          <a-button v-else type="text" size="small" @click="comingSoon('举报')">举报</a-button>
+          <ReportButton v-else-if="post.viewer" type="COMMENT" :id="item.id" />
         </template>
       </a-comment>
       <div v-if="post.comments.page > 1 || post.comments.hasNext" class="paging">
