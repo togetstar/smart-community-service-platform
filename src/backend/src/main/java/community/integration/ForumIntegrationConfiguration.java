@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
-import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.util.Map;
 import java.util.Optional;
@@ -38,32 +37,6 @@ public class ForumIntegrationConfiguration {
                 String name = jdbc.sql("SELECT nickname FROM user_account WHERE id = :id")
                         .param("id", userId).query(String.class).single();
                 return Map.of("kind", "NAMED", "userId", Long.toString(userId), "displayName", name);
-            }
-        };
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(ForumPorts.Governance.class)
-    ForumPorts.Governance forumGovernance(JdbcClient jdbc, Clock clock) {
-        var random = new SecureRandom();
-        String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        return new ForumPorts.Governance() {
-            public boolean restricted(long userId, String type) {
-                return jdbc.sql("""
-                        SELECT COUNT(*) FROM user_restriction WHERE user_id = :user AND type = :type
-                        AND status = 'ACTIVE' AND start_at <= :now AND (end_at IS NULL OR end_at > :now)
-                        """).param("user", userId).param("type", type).param("now", Timestamp.from(clock.instant()))
-                        .query(Long.class).single() > 0;
-            }
-
-            public String generateAlias() {
-                var alias = new StringBuilder("匿名用户-");
-                for (int i=0;i<4;i++) alias.append(alphabet.charAt(random.nextInt(alphabet.length())));
-                return alias.toString();
-            }
-
-            public Map<String, Object> projectAnonymousAuthor(String alias) {
-                return Map.of("kind", "ANONYMOUS", "displayName", alias == null || alias.isBlank() ? "匿名用户" : alias);
             }
         };
     }

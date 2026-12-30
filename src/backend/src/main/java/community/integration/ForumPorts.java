@@ -14,6 +14,7 @@ public final class ForumPorts {
 
     public interface Governance {
         boolean restricted(long userId, String type);
+        boolean restrictedReadOnly(long userId, String type);
         String generateAlias();
         Map<String, Object> projectAnonymousAuthor(String alias);
     }
