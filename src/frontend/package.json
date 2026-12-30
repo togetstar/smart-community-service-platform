@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "local": "vite --mode development",
+    "dev": "vite --mode dev",
     "typecheck": "vue-tsc --noEmit",
     "build": "vite build",
     "test": "vitest run src",

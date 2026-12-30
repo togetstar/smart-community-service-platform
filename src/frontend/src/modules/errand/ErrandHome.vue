@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { IconPlus, IconSchedule } from '@arco-design/web-vue/es/icon'
 import { useRoute } from 'vue-router'
 import { request } from '../../api/request'
 import { useSession } from '../../stores/session'
@@ -37,35 +38,35 @@ watch([scope, () => session.user?.userId], () => load(), { immediate: true })
   <section class="errands">
     <a-card :bordered="false">
       <div class="section-heading">
-        <div><h1>校园跑腿</h1><span class="muted">报酬线下结算 · 截止时间仅限制接单</span></div>
-        <div class="actions"><RouterLink to="/admin/errand-disputes">纠纷管理</RouterLink>
-          <a-button type="primary" @click="$router.push('/errands/new')">发布任务</a-button></div>
-      </div>
-      <div class="actions tabs">
-        <a-button :type="scope === key ? 'primary' : 'text'" v-for="(title, key) in { '': '任务大厅', publisher: '我发布的', acceptor: '我接的' }" :key="key"
-          :aria-pressed="scope === key" @click="scope = key">{{ title }}</a-button>
+        <div><h1>{{ scope ? '我的任务' : '跑腿大厅' }}</h1><span class="muted">报酬线下结算 · 截止时间仅限制接单</span></div>
+        <div class="actions"><RouterLink v-if="session.user?.isAdmin" to="/admin/errand-disputes">纠纷管理</RouterLink>
+          <a-button type="primary" @click="$router.push('/errands/new')"><template #icon><icon-plus /></template>发布任务</a-button></div>
       </div>
       <form class="actions filters" @submit.prevent="load()">
         <template v-if="!scope">
           <a-select v-model="status" aria-label="任务状态">
             <a-option value="">可接任务</a-option>
-            <a-option v-for="(title,key) in labels" :key="key" :value="key">{{ title }}</a-option>
+            <a-option v-for="(title, key) in labels" :key="key" :value="key">{{ title }}</a-option>
           </a-select>
-          <a-input v-model.trim="low" placeholder="最低报酬（元）" :input-attrs="{ inputmode: 'decimal', 'aria-label': '最低报酬' }" />
-          <a-input v-model.trim="high" placeholder="最高报酬（元）" :input-attrs="{ inputmode: 'decimal', 'aria-label': '最高报酬' }" />
+          <a-input v-model.trim="low" :input-attrs="{ 'aria-label': '最低报酬', inputmode: 'decimal' }" placeholder="最低报酬（元）" allow-clear />
+          <a-input v-model.trim="high" :input-attrs="{ 'aria-label': '最高报酬', inputmode: 'decimal' }" placeholder="最高报酬（元）" allow-clear />
         </template>
-        <a-button type="primary" html-type="submit" :disabled="busy">{{ scope ? '刷新' : '筛选' }}</a-button>
+        <template v-else>
+          <a-button v-for="(title, key) in {publisher: '我发布的', acceptor: '我接的'}" :key="key"
+            :type="scope === key ? 'primary' : 'secondary'" :aria-pressed="scope === key" @click="scope = key">{{ title }}</a-button>
+        </template>
+        <a-button html-type="submit" :loading="busy">{{ scope ? '刷新' : '筛选' }}</a-button>
       </form>
     </a-card>
     <a-alert type="error" v-if="error" role="alert">{{ error }}</a-alert>
-    <p v-else-if="busy" class="empty">正在加载…</p>
+    <a-skeleton v-else-if="busy" animation><a-skeleton-line :rows="5" /></a-skeleton>
     <template v-if="result">
       <div class="task-grid">
         <RouterLink v-for="item in result.items" :key="item.id" :to="'/errands/' + item.id" class="task-card">
           <a-card hoverable :bordered="false">
-            <div class="split"><a-tag color="arcoblue">{{ labels[item.status] }}</a-tag><strong>{{ money(item.rewardCents) }}</strong></div>
+            <div class="split"><a-tag :color="item.status === 'OPEN' ? 'green' : 'arcoblue'">{{ labels[item.status] }}</a-tag><strong>{{ money(item.rewardCents) }}</strong></div>
             <h2>{{ item.summary }}</h2>
-            <span class="muted">接单截止 {{ dateText(item.deadlineAt) }}</span>
+            <span class="muted"><icon-schedule /> 接单截止 {{ dateText(item.deadlineAt) }}</span>
           </a-card>
         </RouterLink>
       </div>

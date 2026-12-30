@@ -83,16 +83,16 @@ async function act(url: string, body?: object, dispute = false) {
           <summary>{{ task.status === 'OPEN' ? '取消任务' : '申请取消' }}</summary>
           <form class="editor-form" @submit.prevent="act(path + '/cancellations', { reason })">
             <p>{{ task.status === 'OPEN' ? '提交后将直接取消尚未被接取的任务。' : '需对方同意，等待答复期间暂停履约。' }}</p>
-            <a-textarea v-model.trim="reason" :max-length="2000" placeholder="请填写取消理由" :textarea-attrs="{ 'aria-label': '取消理由', required: true }" />
-            <a-button status="danger" html-type="submit" :disabled="busy || needsRefresh || !reason">{{ task.status === 'OPEN' ? '确认取消任务' : '提交申请' }}</a-button>
+            <a-textarea show-word-limit v-model.trim="reason" :max-length="2000" placeholder="请填写取消理由" :textarea-attrs="{ 'aria-label': '取消理由', required: true }" />
+            <a-button status="danger" html-type="submit" :disabled="busy || needsRefresh || !reason.trim()">{{ task.status === 'OPEN' ? '确认取消任务' : '提交申请' }}</a-button>
           </form>
         </details>
         <a-card v-if="task.hasAcceptor" :bordered="false">
           <h2>任务纠纷</h2>
           <p v-for="id in task.disputeIds" :key="id"><RouterLink :to="'/disputes/' + id">查看对话与处理意见 #{{ id }}</RouterLink></p>
           <form class="editor-form" @submit.prevent="act(path + '/disputes', { description }, true)">
-            <a-textarea v-model.trim="description" :max-length="2000" placeholder="请说明争议。已有待处理纠纷时将打开原对话。" :textarea-attrs="{ 'aria-label': '纠纷说明', required: true }" />
-            <a-button html-type="submit" :disabled="busy || needsRefresh || !description">反馈纠纷</a-button>
+            <a-textarea show-word-limit v-model.trim="description" :max-length="2000" placeholder="请说明争议。已有待处理纠纷时将打开原对话。" :textarea-attrs="{ 'aria-label': '纠纷说明', required: true }" />
+            <a-button html-type="submit" :disabled="busy || needsRefresh || !description.trim()">反馈纠纷</a-button>
           </form>
         </a-card>
       </template>

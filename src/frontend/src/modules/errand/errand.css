@@ -7,8 +7,7 @@
   align-items: center;
   gap: 12px;
 }
-.errands .tabs { margin: 20px 0 16px; gap: 4px; }
-.errands .tabs .arco-btn { padding-inline: 10px; }
+.errands .filters { margin-top: 16px; }
 .errands .filters .arco-btn, .errands .editor-form .arco-btn { margin: 0; }
 .errands .arco-select, .errands .filters .arco-input-wrapper { width: 148px; }
 .errands .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 16px; }
@@ -23,8 +22,11 @@
 .errands .editor-form label:not(.arco-checkbox) { display: grid; gap: 8px; width: 100%; min-width: 0; }
 .errands .detail > .arco-card-body > .editor-form { margin-top: 16px; }
 .errands .editor-form h1 { margin: 0; }
+.errands .deadline { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 2px; padding: 6px 12px; background: var(--color-fill-2); color: var(--color-text-1); font: inherit; }
+.errands .deadline:focus-visible { outline: 1px solid rgb(var(--primary-6)); }
+.errands .comment { padding: 14px 0; border-top: 1px solid var(--color-border-2); }
 @media (max-width: 560px) {
   .errands .filters .arco-select { width: 100%; }
   .errands .filters .arco-input-wrapper { width: calc(50% - 6px); }
-  .errands .tabs .arco-btn { padding-inline: 6px; }
+  .errands .arco-card-header { flex-wrap: wrap; gap: 8px; }
 }

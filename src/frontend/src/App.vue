@@ -14,8 +14,9 @@ const boards = ref<Board[]>([])
 const boardError = ref(false)
 const q = ref('')
 const selected = computed(() => {
+  if (route.path === '/' && route.query.board) return 'board-' + route.query.board
   if (route.meta.errand && route.path !== '/me/errands') return '/errands'
-  return route.path === '/' && route.query.board ? 'board-' + route.query.board : route.path
+  return route.path
 })
 watch(() => route.fullPath, () => { q.value = String(route.query.q || '') }, { immediate: true })
 
@@ -66,7 +67,7 @@ onMounted(() => {
       <nav>
         <a-menu :selected-keys="[selected]">
           <a-menu-item key="/" @click="router.push('/')"><icon-apps />帖子广场</a-menu-item>
-          <a-menu-item key="/errands" @click="router.push('/errands')"><icon-thunderbolt />跑腿大厅</a-menu-item>
+          <a-menu-item key="/errands"><RouterLink to="/errands" class="nav-link"><icon-thunderbolt />跑腿大厅</RouterLink></a-menu-item>
           <a-menu-item-group title="话题板块">
             <a-menu-item v-if="boardError" key="retry" @click="loadBoards">重新加载板块</a-menu-item>
             <a-menu-item v-for="board in boards" :key="'board-' + board.id" role="button" tabindex="0"
@@ -78,15 +79,15 @@ onMounted(() => {
           <a-menu-item-group title="我的社区">
             <a-menu-item key="/me/posts" @click="router.push('/me/posts')"><icon-file />我的帖子</a-menu-item>
             <a-menu-item key="/me/favorites" @click="router.push('/me/favorites')"><icon-star />我的收藏</a-menu-item>
-            <a-menu-item key="/me/errands" @click="router.push('/me/errands')"><icon-schedule />我的任务</a-menu-item>
+            <a-menu-item key="/me/errands"><RouterLink to="/me/errands" class="nav-link"><icon-schedule />我的任务</RouterLink></a-menu-item>
             <a-menu-item key="reports" @click="comingSoon('我的举报')"><icon-safe />我的举报</a-menu-item>
-            <a-menu-item key="pet" @click="comingSoon('我的宠物')"><icon-heart />我的宠物</a-menu-item>
+            <a-menu-item key="/me/pet"><RouterLink to="/me/pet" class="nav-link"><icon-heart />我的宠物</RouterLink></a-menu-item>
           </a-menu-item-group>
         </a-menu>
       </nav>
       <main>
         <RouterView v-slot="{ Component }">
-          <component :is="Component" :key="route.path" v-bind="route.path === '/' ? { boards } : {}" />
+          <component :is="Component" :key="route.meta.errand ? [route.path, session.user?.userId].join('/') : route.path" v-bind="route.path === '/' ? { boards } : {}" />
         </RouterView>
       </main>
       <aside v-if="route.path === '/'">
@@ -94,7 +95,7 @@ onMounted(() => {
           <a-avatar :size="44"><icon-heart /></a-avatar>
           <h2>我的宠物</h2>
           <p>每日签到，陪伴校园伙伴成长。</p>
-          <a-button long @click="comingSoon('我的宠物')">签到与成长</a-button>
+          <a-button long @click="router.push('/me/pet')">签到与成长</a-button>
         </a-card>
         <a-card :bordered="false">
           <h2><icon-thunderbolt /> 校园跑腿</h2>

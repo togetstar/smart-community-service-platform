@@ -21,19 +21,33 @@ async function submit() {
 </script>
 
 <template>
-  <section class="errands editor">
-    <RouterLink to="/errands">返回跑腿大厅</RouterLink>
-    <a-card :bordered="false" class="detail">
-      <form class="editor-form" @submit.prevent="submit">
-        <h1>发布跑腿任务</h1>
-        <label>任务概要<a-input :max-length="120" v-model="draft.summary" placeholder="例如，代取图书馆预约书籍" :input-attrs="{ required: true }" /></label>
-        <label>公开内容<a-textarea :max-length="5000" v-model="draft.content" placeholder="描述任务要求，请勿填写手机号或取件码" :textarea-attrs="{ rows: 5, required: true }" /></label>
-        <label>报酬（元，线下结算）<a-input v-model="draft.reward" placeholder="5.00" :input-attrs="{ inputmode: 'decimal', required: true }" /></label>
-        <label>接单截止时间（北京时间）<a-input v-model="draft.deadline" :input-attrs="{ type: 'datetime-local', required: true }" /></label>
-        <label>私密交接（选填）<a-textarea :max-length="2000" v-model="draft.handover" placeholder="仅任务双方及获授权的管理员可查看" :textarea-attrs="{ rows: 3 }" /></label>
-        <a-alert type="error" role="alert" v-if="error">{{ error }}。若发布结果未知，保持内容不变即可安全重试。</a-alert>
-        <a-button type="primary" html-type="submit" :loading="busy">发布任务</a-button>
-      </form>
-    </a-card>
-  </section>
+  <a-card :bordered="false" class="errands editor">
+    <template #title><h1>发布跑腿任务</h1></template>
+    <template #extra><RouterLink to="/errands">返回跑腿大厅</RouterLink></template>
+    <a-alert v-if="error" type="error" role="alert">{{ error }}。若发布结果未知，保持内容不变即可安全重试。</a-alert>
+    <a-form :model="draft" layout="vertical" :disabled="busy" @submit-success="submit">
+      <a-form-item field="summary" label="任务概要">
+        <a-input v-model="draft.summary" :input-attrs="{ 'aria-label': '任务概要' }" :max-length="120" show-word-limit
+          placeholder="例如，代取图书馆预约书籍" />
+      </a-form-item>
+      <a-form-item field="content" label="公开内容">
+        <a-textarea v-model="draft.content" :textarea-attrs="{ 'aria-label': '公开内容' }" :max-length="5000" show-word-limit
+          :auto-size="{ minRows: 5, maxRows: 16 }" placeholder="描述任务要求，请勿填写手机号或取件码" />
+      </a-form-item>
+      <a-form-item field="reward" label="报酬（元，线下结算）">
+        <a-input v-model="draft.reward" :input-attrs="{ 'aria-label': '报酬（元，线下结算）', inputmode: 'decimal' }" placeholder="5.00" />
+      </a-form-item>
+      <a-form-item field="deadline" label="接单截止时间（北京时间）">
+        <input type="datetime-local" class="deadline" aria-label="接单截止时间（北京时间）" required :disabled="busy" v-model="draft.deadline">
+      </a-form-item>
+      <a-form-item field="handover" label="私密交接（选填）">
+        <a-textarea v-model="draft.handover" :textarea-attrs="{ 'aria-label': '私密交接（选填）' }" :max-length="2000"
+          :auto-size="{ minRows: 3, maxRows: 10 }" placeholder="仅任务双方及获授权的管理员可查看" />
+      </a-form-item>
+      <div class="actions">
+        <a-button type="primary" html-type="submit" :loading="busy"
+          :disabled="busy || !draft.summary.trim() || !draft.content.trim() || !draft.reward || !draft.deadline">发布任务</a-button>
+      </div>
+    </a-form>
+  </a-card>
 </template>

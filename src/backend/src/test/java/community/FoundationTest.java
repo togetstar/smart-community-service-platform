@@ -21,6 +21,11 @@ class FoundationTest {
     @LocalServerPort int port;
     @Autowired Flyway flyway;
     @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    @Autowired community.integration.ForumPorts.Governance governance;
+    @Autowired community.post.PostService posts;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @org.springframework.beans.factory.annotation.Value("${forum.expected-governance:}")
+    String expectedGovernance;
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test
@@ -103,6 +108,115 @@ class FoundationTest {
                 db.update("DELETE FROM user_account WHERE id=?",actor);
             }
         }
+    }
+
+    @Test
+    void migratedSchemaSupportsGovernanceAndCrossAccountInteractionContracts() throws Exception {
+        // The same contract runs on main's adapter and on an isolated integration with the M4 PR.
+        if (!expectedGovernance.isBlank()) {
+            assertThat(governance.getClass().getName()).isEqualTo(expectedGovernance);
+        }
+        var actors = new java.util.ArrayList<Long>();
+        String ownerToken = java.util.UUID.randomUUID().toString();
+        String readerToken = java.util.UUID.randomUUID().toString();
+        String privateReason = "internal-restriction-" + ownerToken;
+        try (var client = HttpClient.newHttpClient()) {
+            long owner = createActor(ownerToken, actors);
+            long reader = createActor(readerToken, actors);
+            String body = "{\"boardId\":\"12\",\"title\":\"跨模块验收\",\"body\":\"正文\",\"isAnonymous\":true}";
+            var created = write(client,"POST","/posts",ownerToken,ownerToken,body);
+            assertThat(created.statusCode()).isEqualTo(201);
+            String id = json.readTree(created.body()).get("postId").asText();
+            String path = "/posts/" + id;
+
+            db.update("""
+                    INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by)
+                    VALUES(?,'POST',?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 HOUR),NULL,'ACTIVE',?),
+                          (?,'COMMENT',?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 HOUR),NULL,'ACTIVE',?)
+                    """,owner,privateReason,owner,reader,privateReason,owner);
+            var replay = write(client,"POST","/posts",ownerToken,ownerToken,body);
+            assertThat(replay.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(replay.body()).get("postId").asText()).isEqualTo(id);
+            assertThat(write(client,"POST","/posts",ownerToken,ownerToken,body.replace("正文","修改正文"))
+                    .statusCode()).isEqualTo(409);
+            var deniedPost = write(client,"POST","/posts",ownerToken,ownerToken + "-new",body);
+            assertThat(deniedPost.statusCode()).isEqualTo(403);
+            assertThat(json.readTree(deniedPost.body()).get("code").asText()).isEqualTo("POSTING_RESTRICTED");
+            assertThat(deniedPost.body()).doesNotContain(privateReason);
+            var deniedComment = write(client,"POST",path + "/comments",readerToken,null,"{\"body\":\"受限评论\"}");
+            assertThat(deniedComment.statusCode()).isEqualTo(403);
+            assertThat(json.readTree(deniedComment.body()).get("code").asText()).isEqualTo("COMMENTING_RESTRICTED");
+            assertThat(deniedComment.body()).doesNotContain(privateReason);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM comment WHERE post_id=?",Long.class,id)).isZero();
+
+            db.update("""
+                    UPDATE user_restriction SET start_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 HOUR),
+                    end_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 HOUR) WHERE created_by=?
+                    """,owner);
+            var comment = write(client,"POST",path + "/comments",readerToken,null,"{\"body\":\"他人评论正文\"}");
+            assertThat(comment.statusCode()).isEqualTo(201);
+            String commentId = json.readTree(comment.body()).get("comment").get("id").asText();
+            var notification = db.queryForMap("SELECT user_id,type,event_id,target_type,target_id,summary FROM notification WHERE user_id=?",owner);
+            assertThat(((Number) notification.get("user_id")).longValue()).isEqualTo(owner);
+            assertThat(notification.get("type")).isEqualTo("COMMENT");
+            assertThat(notification.get("event_id")).isEqualTo(commentId);
+            assertThat(notification.get("target_type")).isEqualTo("POST");
+            assertThat(((Number) notification.get("target_id")).longValue()).isEqualTo(Long.parseLong(id));
+            assertThat(notification.get("summary").toString()).doesNotContain("他人评论正文",privateReason);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=?",Long.class,reader)).isZero();
+
+            assertThat(write(client,"PUT",path + "/favorite",readerToken,null,null).statusCode()).isEqualTo(200);
+            assertThat(write(client,"PUT",path + "/favorite",readerToken,null,null).statusCode()).isEqualTo(200);
+            var favorite = json.readTree(write(client,"GET","/me/favorites",readerToken,null,null).body()).get("items").get(0);
+            var author = favorite.get("post").get("author");
+            assertThat(author.size()).isEqualTo(2);
+            assertThat(author.get("kind").asText()).isEqualTo("ANONYMOUS");
+            assertThat(author.has("userId")).isFalse();
+            assertThat(author.get("displayName").asText()).matches("匿名用户-[A-Z0-9]{4}");
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM favorite WHERE post_id=?",Long.class,id)).isEqualTo(1);
+            assertThat(json.readTree(write(client,"GET","/me/favorites",ownerToken,null,null).body())
+                    .get("items").size()).isZero();
+
+            // Exercise the M2 write boundary M4 calls, without fabricating M4 admin authorization/audit.
+            new org.springframework.transaction.support.TransactionTemplate(transactions)
+                    .executeWithoutResult(tx -> posts.hide(Long.parseLong(id),owner,"测试处置"));
+            assertThat(get(client,path).statusCode()).isEqualTo(404);
+            var invalid = json.readTree(write(client,"GET","/me/favorites",readerToken,null,null).body()).get("items").get(0);
+            assertThat(invalid.get("available").asBoolean()).isFalse();
+            assertThat(invalid.get("post").isNull()).isTrue();
+            assertThat(write(client,"DELETE",path + "/favorite",readerToken,null,null).statusCode()).isEqualTo(200);
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM favorite WHERE user_id=?",Long.class,reader)).isZero();
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=?",Long.class,owner)).isEqualTo(1);
+        } finally {
+            for (long actor : actors) {
+                db.update("DELETE FROM notification WHERE user_id=?",actor);
+                db.update("DELETE FROM favorite WHERE user_id=?",actor);
+                db.update("DELETE FROM post_like WHERE user_id=?",actor);
+                db.update("DELETE FROM comment WHERE author_id=?",actor);
+            }
+            for (long actor : actors) db.update("DELETE FROM post WHERE author_id=?",actor);
+            for (long actor : actors) db.update("DELETE FROM user_restriction WHERE user_id=? OR created_by=?",actor,actor);
+            for (long actor : actors) {
+                db.update("DELETE FROM auth_session WHERE user_id=?",actor);
+                db.update("DELETE FROM user_account WHERE id=?",actor);
+            }
+        }
+    }
+
+    private long createActor(String token,java.util.List<Long> actors) {
+        db.update("""
+                INSERT INTO user_account(email,verified_at,rules_confirmed_at,opened_at,password_hash,
+                password_created_at,nickname,bio,profile_updated_at)
+                VALUES(?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6),'test-only',
+                UTC_TIMESTAMP(6),'契约测试用户','',UTC_TIMESTAMP(6))
+                """,token + "@example.invalid");
+        long actor = db.queryForObject("SELECT id FROM user_account WHERE email=?",Long.class,token + "@example.invalid");
+        actors.add(actor);
+        db.update("""
+                INSERT INTO auth_session(user_id,token_digest,status,created_at,expires_at)
+                VALUES(?,?,'ACTIVE',UTC_TIMESTAMP(6),DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 1 HOUR))
+                """,actor,community.common.Digests.sha256(token));
+        return actor;
     }
 
     private HttpResponse<String> write(HttpClient client,String method,String path,String token,String key,String body)

@@ -41,6 +41,7 @@ nav, .columns .arco-card { border-radius: 12px; overflow: hidden; }
 nav { position: sticky; top: 96px; max-height: calc(100vh - 112px); overflow-y: auto; }
 nav .arco-menu-item { border-radius: 6px; margin-bottom: 4px; }
 nav .arco-menu-group-title { margin-top: 8px; }
+nav .nav-link { display: block; color: inherit; }
 .arco-card + .arco-card, .links, .arco-comment { margin-top: 16px; }
 .columns .arco-card-body, .columns .arco-card-header { padding: 20px; height: auto; }
 .columns .arco-list-item { padding: 20px 0; }
