@@ -21,6 +21,8 @@
 
 ## 回归
 
+2026-12-26 核查：M4 正式治理实现已上传 PR #257（`54728146`），尚未合入 main。本次与 M2/M3 新增迁移契约测试临时组合，H2 38 项、MySQL 53 项全部通过，并明确断言使用 `community.governance.GovernanceService`。main 上现有 JDBC 适配器仍保留，M1/M6 正式代码尚未上传。详见[三条 Issue 交付复验](../tests/ITERATION_ACCEPTANCE.md)。不把组合测试工作区视作线上已合并版本。
+
 `.github/workflows/ci.yml` 统一构建前后端，并分别跑 H2 专项、真实隔离 MySQL 的迁移及 M2/M3 测试以及 Playwright 浏览器验证；实际 CI 结果以远程运行记录为准。
 
 - `community_test`: Flyway 从空库迁移及匿名板块读取（基础集成）
