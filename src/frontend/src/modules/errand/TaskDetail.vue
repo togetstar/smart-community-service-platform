@@ -67,7 +67,7 @@ async function act(url: string, body?: object, dispute = false) {
         <PrivateHandover v-if="task.viewerRole !== 'NONE' && !busy" :task-id="task.id" />
       </a-card>
       <template v-if="task.viewerRole !== 'NONE'">
-        <section v-if="cancel" class="card detail">
+        <a-card v-if="cancel" :bordered="false">
           <h2>取消申请 · {{ cancel.viewerRole === 'REQUESTER' ? '等待对方答复' : '等待你答复' }}</h2>
           <p>{{ cancel.reason }}</p><p class="muted">答复期限 {{ dateText(cancel.expiresAt) }}，到期后可继续履约。</p>
           <div v-if="!needsRefresh && cancel.status === 'PENDING'" class="actions">
@@ -78,23 +78,23 @@ async function act(url: string, body?: object, dispute = false) {
                 @click="act('/cancellations/' + cancel.requestId + '/decision', { decision: key })">{{ label }}</a-button>
             </template>
           </div>
-        </section>
-        <details v-else-if="['OPEN','ACCEPTED','AWAITING_CONFIRMATION'].includes(task.status)" class="card detail">
+        </a-card>
+        <details v-else-if="['OPEN','ACCEPTED','AWAITING_CONFIRMATION'].includes(task.status)" class="cancel-panel">
           <summary>{{ task.status === 'OPEN' ? '取消任务' : '申请取消' }}</summary>
           <form class="editor-form" @submit.prevent="act(path + '/cancellations', { reason })">
             <p>{{ task.status === 'OPEN' ? '提交后将直接取消尚未被接取的任务。' : '需对方同意，等待答复期间暂停履约。' }}</p>
-            <a-textarea v-model="reason" :max-length="2000" :textarea-attrs="{ 'aria-label': '取消理由' }" placeholder="请填写取消理由" />
-            <a-button html-type="submit" :disabled="busy || needsRefresh || !reason.trim()">{{ task.status === 'OPEN' ? '确认取消任务' : '提交申请' }}</a-button>
+            <a-textarea show-word-limit v-model.trim="reason" :max-length="2000" placeholder="请填写取消理由" :textarea-attrs="{ 'aria-label': '取消理由', required: true }" />
+            <a-button status="danger" html-type="submit" :disabled="busy || needsRefresh || !reason.trim()">{{ task.status === 'OPEN' ? '确认取消任务' : '提交申请' }}</a-button>
           </form>
         </details>
-        <section v-if="task.hasAcceptor" class="card detail">
+        <a-card v-if="task.hasAcceptor" :bordered="false">
           <h2>任务纠纷</h2>
           <p v-for="id in task.disputeIds" :key="id"><RouterLink :to="'/disputes/' + id">查看对话与处理意见 #{{ id }}</RouterLink></p>
           <form class="editor-form" @submit.prevent="act(path + '/disputes', { description }, true)">
-            <a-textarea v-model="description" :max-length="2000" :textarea-attrs="{ 'aria-label': '纠纷说明' }" placeholder="请说明争议。已有待处理纠纷时将打开原对话。" />
+            <a-textarea show-word-limit v-model.trim="description" :max-length="2000" placeholder="请说明争议。已有待处理纠纷时将打开原对话。" :textarea-attrs="{ 'aria-label': '纠纷说明', required: true }" />
             <a-button html-type="submit" :disabled="busy || needsRefresh || !description.trim()">反馈纠纷</a-button>
           </form>
-        </section>
+        </a-card>
       </template>
     </template>
   </section>

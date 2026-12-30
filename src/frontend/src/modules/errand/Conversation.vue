@@ -67,7 +67,7 @@ onMounted(() => load())
       <RouterLink :to="admin ? '/admin/errand-disputes' : '/errands/' + (dispute?.taskId || '')">{{ admin ? '返回纠纷列表' : '返回任务' }}</RouterLink>
       <a-button :disabled="busy" @click="load()">刷新进度与对话</a-button>
     </div>
-    <a-alert type="error" role="alert" v-if="error">{{ error }}{{ stale ? '。草稿已保留，请刷新后复核。' : '' }}</a-alert>
+    <a-alert type="error" v-if="error" role="alert">{{ error }}{{ stale ? '。草稿已保留，请刷新后复核。' : '' }}</a-alert>
     <a-card :bordered="false" class="detail" v-if="dispute">
       <h1>纠纷 #{{ dispute.id }} · {{ dispute.status === 'PENDING' ? '待处理' : '已结案' }}</h1>
       <RouterLink :to="'/errands/' + dispute.taskId">任务 #{{ dispute.taskId }}</RouterLink>
@@ -86,16 +86,16 @@ onMounted(() => load())
       </section>
       <form v-else-if="!more" class="editor-form" @submit.prevent="submit">
         <template v-if="admin">
-          <label>处理意见<a-textarea v-model="opinion" :max-length="2000" show-word-limit /></label>
-          <div v-if="review?.task.status === 'AWAITING_CONFIRMATION'">
-            <a-checkbox v-model="adjust">同时确认完成（需调整权限及已核实的发布者确认依据）</a-checkbox>
-          </div>
+          <label>处理意见<a-textarea show-word-limit v-model.trim="opinion" :max-length="2000" :textarea-attrs="{ required: true }" /></label>
+          <a-checkbox v-model="adjust" v-if="review?.task.status === 'AWAITING_CONFIRMATION'">
+            同时确认完成（需调整权限及已核实的发布者确认依据）
+          </a-checkbox>
           <template v-if="adjust">
-            <label>调整理由<a-input v-model="reason" :max-length="2000" /></label>
-            <label>确认依据编号<a-input v-model="reference" :max-length="128" /></label>
+            <label>调整理由<a-input v-model.trim="reason" :max-length="2000" :input-attrs="{ required: true }" /></label>
+            <label>确认依据编号<a-input v-model.trim="reference" :max-length="128" :input-attrs="{ required: true }" /></label>
           </template>
         </template>
-        <label v-else>补充说明<a-textarea v-model="content" :max-length="2000" show-word-limit /></label>
+        <label v-else>补充说明<a-textarea show-word-limit v-model.trim="content" :max-length="2000" :textarea-attrs="{ required: true }" /></label>
         <a-button html-type="submit" type="primary" :disabled="busy || stale || !(admin ? opinion : content).trim()">
           {{ admin ? '提交意见并结案' : '发送' }}
         </a-button>

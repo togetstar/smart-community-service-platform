@@ -30,7 +30,7 @@ onUnmounted(() => { document.removeEventListener('visibilitychange', hide); hide
 <template>
   <div class="handover">
     <a-button :loading="busy" @click="toggle">{{ value === undefined ? '查看私密交接' : '隐藏交接信息' }}</a-button>
-    <a-alert v-if="error" type="error" role="alert">{{ error }}</a-alert>
+    <a-alert type="error" v-if="error" role="alert">{{ error }}</a-alert>
     <p class="private" v-if="value !== undefined">{{ value || '未填写交接信息' }}</p>
   </div>
 </template>
