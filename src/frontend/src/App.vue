@@ -52,7 +52,7 @@ onUnmounted(() => window.removeEventListener('boards-changed', loadBoards))
         </form>
         <a-button type="primary" @click="router.push('/posts/new')"><template #icon><icon-plus /></template>发帖</a-button>
         <a-button type="text" aria-label="私信" @click="comingSoon('私信')"><template #icon><icon-message /></template><span class="wide">私信</span></a-button>
-        <a-button type="text" aria-label="通知" @click="comingSoon('通知')"><template #icon><icon-notification /></template><span class="wide">通知</span></a-button>
+        <a-button type="text" aria-label="通知" @click="router.push('/me/notifications')"><template #icon><icon-notification /></template><span class="wide">通知</span></a-button>
         <a-dropdown v-if="session.user" trigger="click" position="br">
           <a-button type="text" class="account" aria-label="个人菜单">
             <a-avatar :size="28">{{ session.user.nickname.slice(0, 1) }}</a-avatar>

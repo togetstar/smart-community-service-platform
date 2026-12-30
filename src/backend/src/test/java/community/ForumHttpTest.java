@@ -1078,6 +1078,59 @@ class ForumHttpTest {
         assertThat(count("notification")).isOne();
     }
 
+    @Test
+    void notificationOwnershipReadAndVisibility() throws Exception {
+        String post=publish(1,BODY,"n1");
+        var response=request("POST","/posts/"+post+"/comments",2,"{\"body\":\"不能泄露正文\"}",null);
+        assertThat(response.status()).isEqualTo(201);
+        String base="/me/notifications";
+        assertThat(request("GET",base,null,null,null).status()).isEqualTo(401);
+        for (String q:java.util.List.of("?page=0","?pageSize=51","?userId=1","?page=1&page=2","?page="))
+            assertThat(request("GET",base+q,1,null,null).status()).isEqualTo(400);
+        assertThat(request("GET",base,2,null,null).json().get("items").size()).isZero();
+        var item=request("GET",base,1,null,null).json().get("items").get(0);
+        assertThat(item.toString()).doesNotContain("不能泄露正文","targetId","eventId","userId");
+        assertThat(item.get("isRead").asBoolean()).isFalse();
+        String url=base+"/"+item.get("id").asText();
+        assertThat(request("POST",url+"/read",2,null,null).code()).isEqualTo("NOTIFICATION_UNAVAILABLE");
+        assertThat(request("GET",url+"/target",2,null,null).code()).isEqualTo("NOTIFICATION_UNAVAILABLE");
+        assertThat(request("POST",url+"/read",1,"{}",null).status()).isEqualTo(400);
+        assertThat(request("GET",url+"/target",1,null,null).json().get("targetId").asText()).isEqualTo(post);
+        assertThat(count("notification WHERE read_at IS NOT NULL")).isZero();
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST",url+"/read",1,null,null));
+            var b=pool.submit(()->request("POST",url+"/read",1,null,null));
+            assertThat(a.get().status()).isEqualTo(200);
+            assertThat(a.get().json()).isEqualTo(b.get().json());
+            assertThat(a.get().json().get("isRead").asBoolean()).isTrue();
+        }
+        new TransactionTemplate(transactions).executeWithoutResult(s->posts.hide(Long.parseLong(post),3,"下架"));
+        var hidden=request("GET",url+"/target",1,null,null);
+        assertThat(hidden.code()).isEqualTo("TARGET_UNAVAILABLE");
+        assertThat(hidden.json().has("targetId")).isFalse();
+        assertThat(count("notification WHERE read_at IS NOT NULL")).isOne();
+    }
+
+    @Test
+    void notificationReplayAndIndependentRecipients() throws Exception {
+        var tx=new TransactionTemplate(transactions);
+        Runnable replay=()->tx.executeWithoutResult(s->notifications.notify("dispute:89:RESOLVED","TASK_PROGRESS",
+                java.util.List.of(2L,1L,2L),"ERRAND","88",java.util.Map.of("taskId","88","eventKind","DISPUTE_RESOLVED")));
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(replay);
+            var b=pool.submit(replay);
+            a.get(10,TimeUnit.SECONDS);
+            b.get(10,TimeUnit.SECONDS);
+        }
+        assertThat(count("notification")).isEqualTo(2);
+        var id=db.queryForObject("SELECT id FROM notification WHERE user_id=1",Long.class);
+        assertThat(request("POST","/me/notifications/"+id+"/read",1,null,null).status()).isEqualTo(200);
+        replay.run();
+        assertThat(count("notification")).isEqualTo(2);
+        assertThat(count("notification WHERE user_id=2 AND read_at IS NULL")).isOne();
+        assertThat(count("notification WHERE user_id=1 AND read_at IS NOT NULL")).isOne();
+    }
+
     private String statusOf(long user,String type) {
         return db.queryForObject("SELECT status FROM user_restriction WHERE user_id=? AND type=?",
                 String.class,user,type);

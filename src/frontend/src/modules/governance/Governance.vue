@@ -15,6 +15,8 @@ type Row = {
   restrictionId: string; type: string; endAt?: string; startAt: string
 }
 const admin = useRoute().path.startsWith('/admin/')
+const reportId = useRoute().params.reportId
+const onlyRestrictions = useRoute().path === '/me/restrictions'
 const available = ref<typeof tabs>([])
 const path = ref(admin ? '' : '/me/reports')
 const rows = ref<Row[]>([])
@@ -80,7 +82,12 @@ onMounted(async () => {
       if (!available.value.length) throw new Error('当前账号没有社区管理权限')
       path.value = available.value[0].path
     } else {
+      if (reportId) {
+        rows.value = [await request<Row>('/me/reports/' + encodeURIComponent(String(reportId)))]
+        return
+      }
       current.value = (await request<{ items: Row[] }>('/me/restrictions/current')).items
+      if (onlyRestrictions) return
     }
     await load()
   } catch (e) { fail(e) }
@@ -127,7 +134,7 @@ async function save() {
 
 <template>
   <a-card class="governance">
-    <h2>{{ admin ? '社区管理' : '我的举报' }}</h2>
+    <h2>{{ admin ? '社区管理' : onlyRestrictions ? '当前账号限制' : '我的举报' }}</h2>
     <div v-for="item in current" :key="item.id" class="notice">
       {{ item.type === 'POST' ? '发帖' : '评论' }}受限 · {{ item.reason }} · {{ item.endAt ? date(item.endAt) + ' 到期' : '长期有效' }}
     </div>
@@ -136,7 +143,9 @@ async function save() {
         @click="navigate(tab.path)">{{ tab.title }}</a-button>
     </a-space>
     <div class="tools">
-      <a-select v-if="path.endsWith('/reports')" v-model="status" style="width:150px" aria-label="处理状态" @change="load()">
+      <RouterLink v-if="onlyRestrictions" to="/me/notifications">返回通知</RouterLink>
+      <RouterLink v-else-if="reportId" to="/me/reports">查看全部举报</RouterLink>
+      <a-select v-else-if="path.endsWith('/reports')" v-model="status" style="width:150px" aria-label="处理状态" @change="load()">
         <a-option v-if="!admin" value="">全部状态</a-option>
         <a-option v-for="key in ['PENDING','UPHELD','REJECTED']" :key="key" :value="key">{{ labels[key] }}</a-option>
       </a-select>
@@ -149,7 +158,8 @@ async function save() {
     </div>
     <a-alert v-if="error" type="error">{{ error }}</a-alert>
     <a-spin v-else-if="busy" />
-    <a-empty v-else-if="!rows.length" description="暂无记录" />
+    <a-empty v-else-if="onlyRestrictions && !current.length" description="当前没有生效中的限制" />
+    <a-empty v-else-if="!onlyRestrictions && !rows.length" description="暂无记录" />
     <article v-for="row in rows" :key="row.id || row.userId || row.restrictionId">
       <template v-if="row.target">
         <a-tag>{{ labels[row.status] }}</a-tag>

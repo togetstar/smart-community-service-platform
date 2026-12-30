@@ -38,6 +38,7 @@ public class ForumSecurityConfiguration {
                 .filter(origin -> !origin.isEmpty()).collect(Collectors.toUnmodifiableSet());
         return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**",
                         "/reports", "/me/reports/**", "/me/restrictions/current", "/me/permissions",
+                        "/me/notifications/**",
                         "/admin/reports/**", "/admin/users/**", "/admin/boards/**", "/admin/audit-logs",
                         "/errands", "/errands/**", "/cancellations/**", "/disputes/**", "/me/errands",
                         "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**",
@@ -63,7 +64,7 @@ public class ForumSecurityConfiguration {
     private static void respond(HttpServletResponse response, int status, String code, String message) throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
-        response.setHeader("Cache-Control", "no-store");
+        if (!response.containsHeader("Cache-Control")) response.setHeader("Cache-Control", "no-store");
         JSON.writeValue(response.getWriter(), new ApiErrorHandler.ErrorResponse(code, message));
     }
 
@@ -80,6 +81,9 @@ public class ForumSecurityConfiguration {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
+            if (request.getRequestURI().startsWith(request.getContextPath()+"/me/notifications")) {
+                response.setHeader("Cache-Control","private, no-store");
+            }
             Cookie[] cookies = request.getCookies();
             String token = cookies == null ? null : Arrays.stream(cookies)
                     .filter(cookie -> "community_session".equals(cookie.getName()))
