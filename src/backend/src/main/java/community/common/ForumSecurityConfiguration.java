@@ -42,7 +42,7 @@ public class ForumSecurityConfiguration {
                         "/admin/reports/**", "/admin/users/**", "/admin/boards/**", "/admin/audit-logs",
                         "/errands", "/errands/**", "/cancellations/**", "/disputes/**", "/me/errands",
                         "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**",
-                        "/me/posts", "/me/favorites", "/me/pet", "/me/pet/check-ins")
+                        "/me/profile", "/me/posts", "/me/favorites", "/me/pet", "/me/pet/check-ins")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
