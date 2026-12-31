@@ -24,6 +24,25 @@
 覆盖并发开通、事务回滚、错误次数、重发限制、旧码保留、会话隔离、到期、发帖与访客读取。
 前端运行 `npm run typecheck`、`npm test`、`npm run build`。浏览器收信步骤使用真实 Mailpit 单独验证。
 
+## 2026-12-31 本机验收记录
+
+[Issue #227](https://github.com/togetstar/smart-community-service-platform/issues/227) 的业务代码版本为
+`0b693bc`，基线为 `8a162c4`。本轮补测使用的 AccountHttpTest.java 的 Git blob 为
+`137caefaeec662449a020507cf212117c42992fd`。未修改业务代码或数据库迁移。
+
+| 验收项 | 结果与依据 |
+| --- | --- |
+| 规则、邮箱验证和开通 | 上轮 Chrome 已核对开通、登录、刷新和退出。本轮通过 Vite 本地代理请求发码，Mailpit 捕获邮件，使用原码开通虚构账号返回 201。演示时可按上方步骤使用新的虚构邮箱，凭据单独交付。 |
+| 到期与重复使用 | `expiredCodeIsRevokedWithoutOpeningAccount` 将有效挑战的到期时间设为数据库当前 UTC 时间。原码提交返回 400 和 `VERIFICATION_CODE_INVALID`，挑战变为 REVOKED，未创建账号。并发开通分别返回 201、409，重放返回 409，消费时间已记录。 |
+| 发信故障 | `failedResendPreservesOriginal` 模拟邮件适配器异常，收到 503 和 `VERIFICATION_DELIVERY_UNAVAILABLE`，旧码仍可开通。 |
+| 发帖与退出 | `concurrentOpeningAndIndependentSessions` 验证登录发帖 201、访客读取 200、退出后旧会话发帖和读取本人资料均为 401，另一会话仍可用。本轮另以演示账号实测同一 Cookie 在退出前后读取资料分别为 200 和 401，退出返回 204。 |
+
+Java 21、MySQL 8.4.8 下 Maven verify 通过 80 项，其中账号 6 项，失败、错误和跳过均为 0。
+Windows 沙箱内 Mockito 动态加载受阻，重跑时通过 JVM 的 `-javaagent` 预加载当前依赖 mockito-core 5.20.0。
+Node 24.24.0 下前端类型检查、24 项测试和生产构建全部通过。
+
+本轮未连接共享库，未执行 #230 团队双窗口验收。正式部署前仍需确认下列参数及发信配置。
+
 ## 待评审配置
 
 | Spring 配置 | 当前默认值 |

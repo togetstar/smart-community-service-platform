@@ -89,7 +89,13 @@ class AccountHttpTest {
         var responses = List.of(call("accounts",opening(code,true),""), first.join());
         assertThat(responses.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(201,409);
         var created = responses.stream().filter(r -> r.statusCode()==201).findFirst().orElseThrow();
-        assertThat(call("accounts",opening(code,true),"").body()).contains("ACCOUNT_ALREADY_OPEN").doesNotContain("initialPassword");
+        var replay = call("accounts",opening(code,true),"");
+        assertThat(replay.statusCode()).isEqualTo(409);
+        assertThat(replay.body()).contains("ACCOUNT_ALREADY_OPEN").doesNotContain("initialPassword");
+        assertThat(db.queryForObject("""
+                SELECT COUNT(*) FROM email_verification_challenge
+                WHERE email=? AND status='CONSUMED' AND consumed_at IS NOT NULL
+                """, Integer.class, email)).isEqualTo(1);
         String password = json.readTree(created.body()).get("initialPassword").asString();
         assertThat(call("auth/login",Map.of("email",email,"password","wrong"),"").statusCode()).isEqualTo(401);
         String a = login(password), b = login(password);
@@ -126,11 +132,28 @@ class AccountHttpTest {
         assertThat(db.queryForObject("SELECT failed_attempts FROM email_verification_challenge WHERE email=? AND status='REVOKED'",Integer.class,email)).isEqualTo(2);
     }
 
+    @Test void expiredCodeIsRevokedWithoutOpeningAccount() {
+        sendCode();
+        assertThat(db.update("""
+                UPDATE email_verification_challenge SET expires_at=UTC_TIMESTAMP(6)
+                WHERE email=? AND status='ACTIVE'
+                """, email)).isEqualTo(1);
+
+        var result = call("accounts", opening(code, true), "");
+        assertThat(result.statusCode()).isEqualTo(400);
+        assertThat(json.readTree(result.body()).get("code").asString()).isEqualTo("VERIFICATION_CODE_INVALID");
+        assertThat(db.queryForObject("SELECT status FROM email_verification_challenge WHERE email=?",
+                String.class, email)).isEqualTo("REVOKED");
+        assertThat(db.queryForList("SELECT id FROM user_account WHERE email=?", email)).isEmpty();
+    }
+
     @Test void failedResendPreservesOriginal() {
         sendCode();
         db.update("UPDATE email_verification_challenge SET created_at=created_at-INTERVAL 2 MINUTE WHERE email=?",email);
         doThrow(new MailSendException("unavailable")).when(sender).send(any(SimpleMailMessage.class));
-        assertThat(call("account-verification-codes", Map.of("email",email),"").statusCode()).isEqualTo(503);
+        var failed = call("account-verification-codes", Map.of("email",email),"");
+        assertThat(failed.statusCode()).isEqualTo(503);
+        assertThat(json.readTree(failed.body()).get("code").asString()).isEqualTo("VERIFICATION_DELIVERY_UNAVAILABLE");
         assertThat(call("accounts",opening(code,true),"").statusCode()).isEqualTo(201);
     }
 
