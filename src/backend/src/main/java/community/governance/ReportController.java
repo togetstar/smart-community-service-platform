@@ -1,7 +1,7 @@
 package community.governance;
 
 import community.common.*;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +17,13 @@ import community.interaction.InteractionService;
 @Transactional
 public class ReportController {
     private final GovernanceSupport support;
+    private final ConflictTransactions transactions;
     private final JdbcTemplate db;
     private final PostService posts;
     private final InteractionService comments;
 
-    ReportController(GovernanceSupport support,PostService posts,InteractionService comments) {
+    ReportController(ConflictTransactions transactions,GovernanceSupport support,PostService posts,InteractionService comments) {
+        this.transactions=transactions;
         this.support=support;
         this.db=support.db();
         this.posts=posts;
@@ -36,6 +38,7 @@ public class ReportController {
     }
 
     @PostMapping("/reports")// 提交举报
+    @Transactional(propagation=Propagation.NOT_SUPPORTED)
     public ResponseEntity<?> submit(@RequestBody Submission input) {
         long user=support.access().required();
         String type=choice(input.targetType,"POST","COMMENT");
@@ -43,37 +46,22 @@ public class ReportController {
         String reason=choice(input.reason,"SPAM","ABUSE","PORNOGRAPHY","INFRINGEMENT","OTHER");
         String detail=input.detail==null || input.detail.isBlank()?null:Inputs.text(input.detail,500,true);
         if ("OTHER".equals(reason) && detail==null) throw ApiException.invalid();
-        // Serialize this reporter's submissions before taking a consistent snapshot.
-        db.queryForObject("SELECT id FROM user_account WHERE id=? FOR UPDATE",Long.class,user);
-        var target=(type.equals("POST")?posts.getModerationTarget(id):comments.getModerationTarget(id))
-                .orElseThrow(()->new ApiException(404,"TARGET_UNAVAILABLE","内容不存在"));
-        if ("DELETED".equals(target.status())) throw new ApiException(400,"TARGET_NOT_REPORTABLE","内容已删除");
-        if (target.authorId()==user) throw new ApiException(400,"TARGET_SELF_REPORT_NOT_ALLOWED","不能举报自己的内容");
-        var existing=pendingReports(user,type,id);
-        if (!existing.isEmpty()) return ResponseEntity.ok(Map.of("reportId",existing.getFirst(),"duplicate",true));
-        try {
-            long key=support.insert("""
+        return transactions.execute(() -> {
+            var target=(type.equals("POST")?posts.getModerationTarget(id):comments.getModerationTarget(id))
+                    .orElseThrow(()->new ApiException(404,"TARGET_UNAVAILABLE","内容不存在"));
+            if ("DELETED".equals(target.status())) throw new ApiException(400,"TARGET_NOT_REPORTABLE","内容已删除");
+            if (target.authorId()==user) throw new ApiException(400,"TARGET_SELF_REPORT_NOT_ALLOWED","不能举报自己的内容");
+            long key=transactions.insert(() -> support.insert("""
                     INSERT INTO report(reporter_id,target_type,target_id,reason,detail,created_at) VALUES(?,?,?,?,?,?)
-                    """,user,type,id,reason,detail,support.now());
+                    """,user,type,id,reason,detail,support.now()));
             return ResponseEntity.status(201).body(Map.of("reportId",Long.toString(key)));
-        } catch (DuplicateKeyException duplicate) {
-            var raced=pendingReportsForUpdate(user,type,id);
-            if (raced.isEmpty()) throw duplicate;
-            return ResponseEntity.ok(Map.of("reportId",raced.getFirst(),"duplicate",true));
-        }
-    }
-
-    private List<String> pendingReports(long user,String type,long target) {
-        return db.queryForList("""
-                SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND pending_key=1
-                """,String.class,user,type,target);
-    }
-
-    private List<String> pendingReportsForUpdate(long user,String type,long target) {
-        return db.queryForList("""
-                SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND pending_key=1
-                FOR UPDATE
-                """,String.class,user,type,target);
+        }, failure -> {
+            var existing=db.queryForList("""
+                    SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND pending_key=1
+                    """,String.class,user,type,id);
+            if (existing.isEmpty()) throw failure;
+            return ResponseEntity.ok(Map.of("reportId",existing.getFirst(),"duplicate",true));
+        });
     }
 // 举报记录行映射器
     private static final org.springframework.jdbc.core.RowMapper<Report> ROW=(r,n)->new Report(

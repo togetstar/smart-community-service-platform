@@ -1,7 +1,7 @@
 package community.governance;
 
 import community.common.*;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +17,13 @@ import java.sql.Timestamp;
 @Transactional
 public class ManagementController {
     private final GovernanceSupport support;
+    private final ConflictTransactions transactions;
     private final JdbcTemplate db;
     private final BoardAdminService boards;
     private final RestrictionService restrictions;
 
-    ManagementController(GovernanceSupport support,BoardAdminService boards,RestrictionService restrictions) {
+    ManagementController(ConflictTransactions transactions,GovernanceSupport support,BoardAdminService boards,RestrictionService restrictions) {
+        this.transactions=transactions;
         this.support=support;
         this.db=support.db();
         this.boards=boards;
@@ -133,35 +135,34 @@ public class ManagementController {
     }
 
     @PostMapping("/admin/users/{id}/restrictions")
+    @Transactional(propagation=Propagation.NOT_SUPPORTED)
     public ResponseEntity<?> limit(@PathVariable String id,@RequestBody Limit input) {
-        long actor=support.require("account:limit");
-        long user=Inputs.id(id);
-        String type=choice(input.type,"POST","COMMENT");
-        String reason=Inputs.text(input.reason,500,true);
-        prepare(user);
-        var now=support.now();
-        Instant start=input.startAt==null?now.toInstant():input.startAt;
-        Instant end=input.endAt;
-        if (end!=null && (!end.isAfter(start)||!end.isAfter(now.toInstant()))) throw ApiException.invalid();
-        if (!db.queryForList("SELECT id FROM user_restriction WHERE user_id=? AND active_type=?",
-                Long.class,user,type).isEmpty())
-            return restrictionAlreadyActive();
-        long key;
-        try {
-            key=support.insert("""
+        return transactions.execute(() -> {
+            long actor=support.require("account:limit");
+            long user=Inputs.id(id);
+            String type=choice(input.type,"POST","COMMENT");
+            String reason=Inputs.text(input.reason,500,true);
+            prepare(user);
+            var now=support.now();
+            Instant start=input.startAt==null?now.toInstant():input.startAt;
+            Instant end=input.endAt;
+            if (end!=null && (!end.isAfter(start)||!end.isAfter(now.toInstant()))) throw ApiException.invalid();
+            long key=transactions.insert(() -> support.insert("""
                     INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by,created_at)
                     VALUES(?,?,?,?,?,'ACTIVE',?,?)
-                    """,user,type,reason,Timestamp.from(start),end==null?null:Timestamp.from(end),actor,now);
-        } catch (DuplicateKeyException duplicate) {
-            return restrictionAlreadyActive();
-        }
-        recordChange(user,key,type,reason,false);
-        return ResponseEntity.status(201).body(new Created(Long.toString(key),type,"ACTIVE",start,end));
-    }
-
-    private static ResponseEntity<?> restrictionAlreadyActive() {
-        return ResponseEntity.status(409).body(Map.of(
-                "code","RESTRICTION_ALREADY_ACTIVE","message","此类限制已存在"));
+                    """,user,type,reason,Timestamp.from(start),end==null?null:Timestamp.from(end),actor,now));
+            recordChange(user,key,type,reason,false);
+            return ResponseEntity.status(201).body(new Created(Long.toString(key),type,"ACTIVE",start,end));
+        }, failure -> {
+            support.require("account:limit");
+            var active=db.queryForList("""
+                    SELECT id FROM user_restriction WHERE user_id=? AND active_type=?
+                    AND (end_at IS NULL OR end_at>?)
+                    """,Long.class,Inputs.id(id),input.type,support.now());
+            if (active.isEmpty()) throw failure;
+            return ResponseEntity.status(409).body(Map.of(
+                    "code","RESTRICTION_ALREADY_ACTIVE","message","此类限制已存在"));
+        });
     }
 
     @PostMapping("/admin/users/{id}/restrictions/{key}/revoke")

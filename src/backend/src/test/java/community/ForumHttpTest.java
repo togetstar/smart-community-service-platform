@@ -1303,6 +1303,41 @@ class ForumHttpTest {
         return db.queryForObject("SELECT id FROM notification WHERE user_id=? AND event_id=?",Long.class,user,event);
     }
 
+    @Test
+    void duplicateRestrictionRollsBackExpiryBeforeRechecking() throws Exception {
+        governance();
+        insertRestriction(1,"COMMENT");
+        db.update("UPDATE user_restriction SET end_at=? WHERE user_id=1",
+                Timestamp.from(Instant.now().minusSeconds(10)));
+        insertRestriction(1,"POST");
+        String path="/admin/users/1/restrictions";
+        String body="{\"type\":\"POST\",\"reason\":\"重复限制\"}";
+        var result=request("POST",path,3,body,null);
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(result.code()).isEqualTo("RESTRICTION_ALREADY_ACTIVE");
+        // prepare() updated this expired row before the failed INSERT. Its change must roll back.
+        assertThat(statusOf(1,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(count("admin_audit_log")).isZero();
+        assertThat(count("notification")).isZero();
+    }
+
+    @Test
+    void unrelatedUniqueKeysAreNotBusinessDuplicates() throws Exception {
+        governance();
+        db.execute("CREATE UNIQUE INDEX test_reason ON user_restriction(reason)");
+        insertRestriction(2,"POST");
+        var result=request("POST","/admin/users/1/restrictions",3,
+                "{\"type\":\"POST\",\"reason\":\"测试限制\"}",null);
+        assertThat(result.status()).isEqualTo(503);
+        assertThat(count("user_restriction WHERE user_id=1")).isZero();
+        String post=publish(1,BODY,"unique-conflict");
+        db.execute("CREATE UNIQUE INDEX test_report_reason ON report(reason)");
+        String report="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        assertThat(request("POST","/reports",2,report,null).status()).isEqualTo(201);
+        assertThat(request("POST","/reports",3,report,null).status()).isEqualTo(503);
+        assertThat(count("report")).isOne();
+    }
+
     private String statusOf(long user,String type) {
         return db.queryForObject("SELECT status FROM user_restriction WHERE user_id=? AND type=?",
                 String.class,user,type);
