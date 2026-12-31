@@ -979,6 +979,365 @@ class ForumHttpTest {
                 .isEqualTo(users);
     }
 
+    private void governance() throws Exception { testsupport.ForumFixtures.governance(db,usingMysql()); }
+
+    private static final String REMOVE="{\"action\":\"CONTENT_REMOVED\",\"reason\":\"违规\",\"conclusion\":\"已下架\"}";
+
+    @Test
+    void governanceReportRollbackAndRevocation() throws Exception {
+        governance();
+        String post=publish(1,BODY,"report");
+        String body="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        assertThat(request("POST","/reports",1,body,null).status()).isEqualTo(400);
+        var first=request("POST","/reports",2,body,null);
+        assertThat(first.status()).isEqualTo(201);
+        String id=first.json().get("reportId").asText();
+        assertThat(request("POST","/reports",2,body,null).json().get("duplicate").asBoolean()).isTrue();
+        assertThat(request("GET","/me/reports/"+id,1,null,null).status()).isEqualTo(404);
+        assertThat(request("GET","/admin/reports",2,null,null).status()).isEqualTo(403);
+        assertThat(request("GET","/admin/reports",3,null,null).json().get("items").size()).isEqualTo(1);
+        String path="/admin/reports/"+id+"/handle";
+        db.execute("ALTER TABLE notification ADD CONSTRAINT fault CHECK (type<>'REPORT_RESULT')");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(503);
+        assertThat(count("admin_audit_log")).isZero();
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(200);
+        db.execute("ALTER TABLE notification DROP CONSTRAINT fault");
+        db.update("DELETE FROM user_role");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(403);
+        db.update("INSERT INTO user_role VALUES(3,1)");
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(200);
+        assertThat(request("POST",path,3,REMOVE,null).status()).isEqualTo(409);
+        assertThat(count("admin_audit_log")).isEqualTo(2);
+        assertThat(count("notification")).isOne();
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(404);
+        assertThat(request("GET","/posts?q=100",null,null,null).json().get("items").size()).isZero();
+        assertThat(request("GET","/me/reports/"+id,2,null,null).json().get("status").asText()).isEqualTo("UPHELD");
+    }
+
+    @Test
+    void governanceRestrictionsAndBoards() throws Exception {
+        governance();
+        String body="{\"type\":\"POST\",\"reason\":\"刷屏\"}";
+        String path="/admin/users/1/restrictions";
+        var limit=request("POST",path,3,body,null);
+        assertThat(limit.status()).isEqualTo(201);
+        assertThat(request("POST",path,3,body,null).status()).isEqualTo(409);
+        assertThat(request("POST","/posts",1,BODY,"blocked").code()).isEqualTo("POSTING_RESTRICTED");
+        assertThat(request("GET","/me/restrictions/current",1,null,null).json().get("items").size()).isOne();
+        String revoke=path+"/"+limit.json().get("restrictionId").asText()+"/revoke";
+        String reason="{\"reason\":\"调整\"}";
+        assertThat(request("POST",revoke,3,reason,null).status()).isEqualTo(200);
+        String post=publish(1,BODY,"allowed");
+        assertThat(request("POST","/admin/boards/12/disable",3,reason,null).status()).isEqualTo(200);
+        assertThat(request("POST","/posts",1,BODY,"disabled").status()).isNotEqualTo(201);
+        assertThat(request("GET","/posts/"+post,null,null,null).status()).isEqualTo(200);
+        assertThat(request("GET","/admin/audit-logs",3,null,null).json().get("items").size()).isEqualTo(3);
+    }
+
+    @Test
+    void governanceConcurrentCommentReports() throws Exception {
+        governance();
+        String post=publish(1,BODY,"comment");
+        String comment=request("POST","/posts/"+post+"/comments",2,"{\"body\":\"评论\"}",null)
+                .json().get("comment").get("id").asText();
+        String body="{\"targetType\":\"COMMENT\",\"targetId\":\""+comment+"\",\"reason\":\"ABUSE\"}";
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST","/reports",1,body,null));
+            var b=pool.submit(()->request("POST","/reports",1,body,null));
+            assertThat(java.util.List.of(a.get().status(),b.get().status())).containsExactlyInAnyOrder(200,201);
+            assertThat(count("report")).isOne();
+            String path="/admin/reports/"+a.get().json().get("reportId").asText()+"/handle";
+            var c=pool.submit(()->request("POST",path,3,REMOVE,null));
+            var d=pool.submit(()->request("POST",path,3,REMOVE,null));
+            assertThat(java.util.List.of(c.get().status(),d.get().status())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(count("admin_audit_log")).isEqualTo(2);
+        assertThat(request("GET","/posts/"+post,null,null,null).json().get("commentCount").asInt()).isZero();
+    }
+
+    @Test
+    void governanceAuditFaultAndRestrictionRollback() throws Exception {
+        governance();
+        String board="{\"name\":\"活动\",\"sortOrder\":4,\"reason\":\"分类\"}";
+        db.execute("ALTER TABLE admin_audit_log ADD CONSTRAINT audit_fault CHECK (action<>'BOARD_CREATE')");
+        assertThat(request("POST","/admin/boards",3,board,null).status()).isEqualTo(503);
+        assertThat(count("board")).isEqualTo(3);
+        db.execute("ALTER TABLE admin_audit_log DROP CONSTRAINT audit_fault");
+        var created=request("POST","/admin/boards",3,board,null);
+        assertThat(created.status()).isEqualTo(201);
+        String url="/admin/boards/"+created.json().get("boardId").asText();
+        assertThat(request("PATCH",url,3,board.replace("活动","互助"),null).status()).isEqualTo(200);
+        String path="/admin/users/2/restrictions";
+        var result=request("POST",path,3,"{\"type\":\"COMMENT\",\"reason\":\"刷屏\"}",null);
+        assertThat(result.status()).isEqualTo(201);
+        db.execute("ALTER TABLE notification ADD CONSTRAINT restore_fault CHECK (type<>'ACCOUNT_RESTORED')");
+        String revoke=path+"/"+result.json().get("restrictionId").asText()+"/revoke";
+        assertThat(request("POST",revoke,3,"{\"reason\":\"复查\"}",null).status()).isEqualTo(503);
+        assertThat(statusOf(2,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(count("admin_audit_log")).isEqualTo(3);
+        assertThat(count("notification")).isOne();
+    }
+
+    @Test
+    void notificationOwnershipReadAndVisibility() throws Exception {
+        String post=publish(1,BODY,"n1");
+        var response=request("POST","/posts/"+post+"/comments",2,"{\"body\":\"不能泄露正文\"}",null);
+        assertThat(response.status()).isEqualTo(201);
+        String base="/me/notifications";
+        assertThat(request("GET",base,null,null,null).status()).isEqualTo(401);
+        for (String q:java.util.List.of("?page=0","?pageSize=51","?userId=1","?page=1&page=2","?page="))
+            assertThat(request("GET",base+q,1,null,null).status()).isEqualTo(400);
+        assertThat(request("GET",base,2,null,null).json().get("items").size()).isZero();
+        var item=request("GET",base,1,null,null).json().get("items").get(0);
+        assertThat(item.toString()).doesNotContain("不能泄露正文","targetId","eventId","userId");
+        assertThat(item.get("isRead").asBoolean()).isFalse();
+        String url=base+"/"+item.get("id").asText();
+        assertThat(request("POST",url+"/read",2,null,null).code()).isEqualTo("NOTIFICATION_UNAVAILABLE");
+        assertThat(request("GET",url+"/target",2,null,null).code()).isEqualTo("NOTIFICATION_UNAVAILABLE");
+        assertThat(request("POST",url+"/read",1,"{}",null).status()).isEqualTo(400);
+        assertThat(request("GET",url+"/target",1,null,null).json().get("targetId").asText()).isEqualTo(post);
+        assertThat(count("notification WHERE read_at IS NOT NULL")).isZero();
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST",url+"/read",1,null,null));
+            var b=pool.submit(()->request("POST",url+"/read",1,null,null));
+            assertThat(a.get().status()).isEqualTo(200);
+            assertThat(a.get().json()).isEqualTo(b.get().json());
+            assertThat(a.get().json().get("isRead").asBoolean()).isTrue();
+        }
+        new TransactionTemplate(transactions).executeWithoutResult(s->posts.hide(Long.parseLong(post),3,"下架"));
+        var hidden=request("GET",url+"/target",1,null,null);
+        assertThat(hidden.code()).isEqualTo("TARGET_UNAVAILABLE");
+        assertThat(hidden.json().has("targetId")).isFalse();
+        assertThat(count("notification WHERE read_at IS NOT NULL")).isOne();
+    }
+
+    @Test
+    void notificationReplayAndIndependentRecipients() throws Exception {
+        var tx=new TransactionTemplate(transactions);
+        Runnable replay=()->tx.executeWithoutResult(s->notifications.notify("dispute:89:RESOLVED","TASK_PROGRESS",
+                java.util.List.of(2L,1L,2L),"ERRAND","88",java.util.Map.of("taskId","88","eventKind","DISPUTE_RESOLVED")));
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(replay);
+            var b=pool.submit(replay);
+            a.get(10,TimeUnit.SECONDS);
+            b.get(10,TimeUnit.SECONDS);
+        }
+        assertThat(count("notification")).isEqualTo(2);
+        var id=db.queryForObject("SELECT id FROM notification WHERE user_id=1",Long.class);
+        assertThat(request("POST","/me/notifications/"+id+"/read",1,null,null).status()).isEqualTo(200);
+        replay.run();
+        assertThat(count("notification")).isEqualTo(2);
+        assertThat(count("notification WHERE user_id=2 AND read_at IS NULL")).isOne();
+        assertThat(count("notification WHERE user_id=1 AND read_at IS NOT NULL")).isOne();
+    }
+
+    @Test
+    void governanceConcurrentReportsAndAdminTargetView() throws Exception {
+        governance();
+        String anonymous=BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}";
+        String post=publish(1,anonymous,"report-race");
+        String body="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST","/reports",2,body,null));
+            var b=pool.submit(()->request("POST","/reports",3,body,null));
+            assertThat(a.get().status()).isEqualTo(201);
+            assertThat(b.get().status()).isEqualTo(201);
+        }
+        assertThat(count("report")).isEqualTo(2);
+        String reportId=db.queryForObject("SELECT id FROM report WHERE reporter_id=2",String.class);
+        var mine=request("GET","/me/reports/"+reportId,2,null,null).json().get("target");
+        assertThat(mine.get("summary").asText()).isEqualTo("测试帖子100%_");
+        assertThat(mine.has("status")).isFalse();
+        assertThat(mine.has("anonymous")).isFalse();
+        assertThat(mine.has("anonymousAlias")).isFalse();
+        var admin=request("GET","/admin/reports/"+reportId,3,null,null).json();
+        assertThat(admin.get("reporterId").asText()).isEqualTo("2");
+        var target=admin.get("target");
+        assertThat(target.get("status").asText()).isEqualTo("VISIBLE");
+        assertThat(target.get("available").asBoolean()).isTrue();
+        assertThat(target.get("anonymous").asBoolean()).isTrue();
+        assertThat(target.get("anonymousAlias").asText()).startsWith("匿名用户-");
+
+        assertThat(request("POST","/admin/reports/"+reportId+"/handle",3,REMOVE,null).status()).isEqualTo(200);
+        var hidden=request("GET","/admin/reports/"+reportId,3,null,null).json().get("target");
+        assertThat(hidden.get("status").asText()).isEqualTo("HIDDEN");
+        assertThat(hidden.get("available").asBoolean()).isTrue();
+        assertThat(hidden.get("summary").asText()).isEqualTo("测试帖子100%_");
+        var hiddenMine=request("GET","/me/reports/"+reportId,2,null,null).json().get("target");
+        assertThat(hiddenMine.get("available").asBoolean()).isFalse();
+        assertThat(hiddenMine.get("summary").asText()).isEqualTo("内容已不可见");
+
+        String deletedPost=publish(1,BODY,"deleted-target");
+        String deletedBody="{\"targetType\":\"POST\",\"targetId\":\""+deletedPost+"\",\"reason\":\"ABUSE\"}";
+        String deletedReportId=request("POST","/reports",2,deletedBody,null).json().get("reportId").asText();
+        assertThat(request("DELETE","/posts/"+deletedPost,1,null,null).status()).isEqualTo(204);
+        var deleted=request("GET","/admin/reports/"+deletedReportId,3,null,null).json().get("target");
+        assertThat(deleted.get("status").asText()).isEqualTo("DELETED");
+        assertThat(deleted.get("available").asBoolean()).isFalse();
+        assertThat(deleted.get("summary").asText()).isEqualTo("内容已不可见");
+        assertThat(deleted.get("anonymous").asBoolean()).isFalse();
+        assertThat(deleted.get("anonymousAlias").isNull()).isTrue();
+
+        db.update("INSERT INTO report(reporter_id,target_type,target_id,reason,created_at) VALUES(3,'POST',999999,'SPAM',?)",
+                Timestamp.from(Instant.now()));
+        String missingId=db.queryForObject("SELECT id FROM report WHERE reporter_id=3 AND target_id=999999",String.class);
+        var missing=request("GET","/admin/reports/"+missingId,3,null,null).json().get("target");
+        assertThat(missing.get("status").asText()).isEqualTo("DELETED");
+        assertThat(missing.get("available").asBoolean()).isFalse();
+        assertThat(missing.get("summary").asText()).isEqualTo("内容已不可见");
+        assertThat(missing.get("anonymous").asBoolean()).isFalse();
+        assertThat(missing.get("anonymousAlias").isNull()).isTrue();
+    }
+
+    @Test
+    void governanceConcurrentRestrictionsAndReactivation() throws Exception {
+        governance();
+        String path="/admin/users/1/restrictions";
+        String body="{\"type\":\"POST\",\"reason\":\"并发\"}";
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->request("POST",path,3,body,null));
+            var b=pool.submit(()->request("POST",path,3,body,null));
+            var replies=java.util.List.of(a.get(),b.get());
+            assertThat(replies.stream().map(Response::status).sorted().toList()).containsExactly(201,409);
+            assertThat(replies.stream().filter(r->r.status()==409).findFirst().orElseThrow().code())
+                    .isEqualTo("RESTRICTION_ALREADY_ACTIVE");
+        }
+        assertThat(count("user_restriction WHERE user_id=1 AND active_type='POST'")).isOne();
+        assertThat(count("admin_audit_log WHERE action='ACCOUNT_LIMIT'")).isOne();
+        assertThat(count("notification WHERE user_id=1 AND type='ACCOUNT_RESTRICTED'")).isOne();
+        long key=db.queryForObject("SELECT id FROM user_restriction WHERE user_id=1 AND active_type='POST'",Long.class);
+        assertThat(request("POST",path+"/"+key+"/revoke",3,"{\"reason\":\"复查\"}",null).status()).isEqualTo(200);
+        var again=request("POST",path,3,body,null);
+        assertThat(again.status()).isEqualTo(201);
+        assertThat(count("user_restriction WHERE user_id=1")).isEqualTo(2);
+        assertThat(count("user_restriction WHERE user_id=1 AND active_type='POST'")).isOne();
+    }
+
+    @Test
+    void notificationTargetOwnershipAndPrivateCache() throws Exception {
+        governance();
+        String post=publish(1,BODY,"notice");
+        String reportBody="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        String reportId=request("POST","/reports",2,reportBody,null).json().get("reportId").asText();
+        assertThat(request("POST","/admin/reports/"+reportId+"/handle",3,REMOVE,null).status()).isEqualTo(200);
+        var limited=request("POST","/admin/users/2/restrictions",3,"{\"type\":\"POST\",\"reason\":\"刷屏\"}",null);
+        assertThat(limited.status()).isEqualTo(201);
+        String restrictionId=limited.json().get("restrictionId").asText();
+
+        String reportNotice=db.queryForObject("SELECT id FROM notification WHERE user_id=2 AND type='REPORT_RESULT'",String.class);
+        String restrictionNotice=db.queryForObject("SELECT id FROM notification WHERE user_id=2 AND type='ACCOUNT_RESTRICTED'",String.class);
+        assertThat(request("GET","/me/notifications/"+reportNotice+"/target",2,null,null).json().get("targetType").asText())
+                .isEqualTo("REPORT");
+        assertThat(request("GET","/me/notifications/"+restrictionNotice+"/target",2,null,null).json().get("targetId").asText())
+                .isEqualTo(restrictionId);
+
+        long otherReport=insertNotification(1,"REPORT_RESULT","report-other","REPORT",reportId);
+        assertThat(request("GET","/me/notifications/"+otherReport+"/target",1,null,null).code()).isEqualTo("TARGET_UNAVAILABLE");
+        long otherRestriction=insertNotification(1,"ACCOUNT_RESTRICTED","restriction-other","RESTRICTION",restrictionId);
+        assertThat(request("GET","/me/notifications/"+otherRestriction+"/target",1,null,null).code()).isEqualTo("TARGET_UNAVAILABLE");
+
+        long missingErrand=insertNotification(1,"TASK_PROGRESS","errand-missing","ERRAND","55");
+        assertThat(request("GET","/me/notifications/"+missingErrand+"/target",1,null,null).code()).isEqualTo("TARGET_UNAVAILABLE");
+        long missingContact=insertNotification(1,"CONTACT_REQUEST","contact-missing","CONTACT_REQUEST","7");
+        assertThat(request("GET","/me/notifications/"+missingContact+"/target",1,null,null).code()).isEqualTo("TARGET_UNAVAILABLE");
+
+        testsupport.ErrandFixtures.install(dataSource,usingMysql());
+        try {
+            db.update("""
+                    INSERT INTO errand_task(id,publisher_id,summary,content,reward_cents,request_key,payload_hash,
+                      status,deadline_at,created_at)
+                    VALUES(55,2,'取快递','帮取快递',500,'key55',REPEAT('a',64),'OPEN',?,?)
+                    """,Timestamp.from(Instant.now().plusSeconds(3600)),Timestamp.from(Instant.now()));
+            long errandNotice=insertNotification(1,"TASK_PROGRESS","errand-ready","ERRAND","55");
+            var errand=request("GET","/me/notifications/"+errandNotice+"/target",1,null,null);
+            assertThat(errand.status()).isEqualTo(200);
+            assertThat(errand.json().get("targetType").asText()).isEqualTo("ERRAND");
+        } finally {
+            for (String table:java.util.List.of("errand_audit","errand_confirmation","errand_permission",
+                    "dispute_handling_record","dispute_message","task_dispute","cancellation_request","errand_task"))
+                db.execute("DROP TABLE IF EXISTS "+table);
+        }
+
+        assertThat(request("GET","/me/notifications",1,null,null).cacheControl()).isEqualTo("private, no-store");
+        assertThat(request("GET","/me/notifications",null,null,null).cacheControl()).isEqualTo("private, no-store");
+        assertThat(request("GET","/me/reports/"+reportId,2,null,null).cacheControl()).isEqualTo("private, no-store");
+        assertThat(request("GET","/me/permissions",1,null,null).cacheControl()).isEqualTo("private, no-store");
+        assertThat(request("GET","/admin/reports",3,null,null).cacheControl()).isEqualTo("private, no-store");
+        assertThat(request("GET","/admin/reports",2,null,null).cacheControl()).isEqualTo("private, no-store");
+        for (String path:java.util.List.of("/boards","/posts")) {
+            var publicResponse=request("GET",path,null,null,null);
+            assertThat(publicResponse.status()).isEqualTo(200);
+            assertThat(publicResponse.cacheControl()==null?"":publicResponse.cacheControl()).doesNotContain("private");
+        }
+    }
+
+    @Test
+    void notificationConcurrentReplayThreeCallers() throws Exception {
+        var tx=new TransactionTemplate(transactions);
+        int callers=3;
+        var start=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(callers)) {
+            var tasks=new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i=0;i<callers;i++) {
+                tasks.add(pool.submit(() -> {
+                    start.await();
+                    tx.executeWithoutResult(s->notifications.notify("dispute:89:RESOLVED","TASK_PROGRESS",
+                            java.util.List.of(2L,1L),"ERRAND","88",
+                            java.util.Map.of("taskId","88","eventKind","DISPUTE_RESOLVED")));
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var task:tasks) task.get(20,TimeUnit.SECONDS);
+        }
+        assertThat(count("notification")).isEqualTo(2);
+        assertThat(count("notification WHERE user_id=1")).isOne();
+        assertThat(count("notification WHERE user_id=2")).isOne();
+    }
+
+    private long insertNotification(long user,String type,String event,String targetType,String targetId) {
+        db.update("""
+                INSERT INTO notification(user_id,type,event_id,title,summary,target_type,target_id,created_at)
+                VALUES(?,?,?,?,?,?,?,?)
+                """,user,type,event,"测试通知","测试摘要",targetType,Long.parseLong(targetId),Timestamp.from(Instant.now()));
+        return db.queryForObject("SELECT id FROM notification WHERE user_id=? AND event_id=?",Long.class,user,event);
+    }
+
+    @Test
+    void duplicateRestrictionRollsBackExpiryBeforeRechecking() throws Exception {
+        governance();
+        insertRestriction(1,"COMMENT");
+        db.update("UPDATE user_restriction SET end_at=? WHERE user_id=1",
+                Timestamp.from(Instant.now().minusSeconds(10)));
+        insertRestriction(1,"POST");
+        String path="/admin/users/1/restrictions";
+        String body="{\"type\":\"POST\",\"reason\":\"重复限制\"}";
+        var result=request("POST",path,3,body,null);
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(result.code()).isEqualTo("RESTRICTION_ALREADY_ACTIVE");
+        // prepare() updated this expired row before the failed INSERT. Its change must roll back.
+        assertThat(statusOf(1,"COMMENT")).isEqualTo("ACTIVE");
+        assertThat(count("admin_audit_log")).isZero();
+        assertThat(count("notification")).isZero();
+    }
+
+    @Test
+    void unrelatedUniqueKeysAreNotBusinessDuplicates() throws Exception {
+        governance();
+        db.execute("CREATE UNIQUE INDEX test_reason ON user_restriction(reason)");
+        insertRestriction(2,"POST");
+        var result=request("POST","/admin/users/1/restrictions",3,
+                "{\"type\":\"POST\",\"reason\":\"测试限制\"}",null);
+        assertThat(result.status()).isEqualTo(503);
+        assertThat(count("user_restriction WHERE user_id=1")).isZero();
+        String post=publish(1,BODY,"unique-conflict");
+        db.execute("CREATE UNIQUE INDEX test_report_reason ON report(reason)");
+        String report="{\"targetType\":\"POST\",\"targetId\":\""+post+"\",\"reason\":\"SPAM\"}";
+        assertThat(request("POST","/reports",2,report,null).status()).isEqualTo(201);
+        assertThat(request("POST","/reports",3,report,null).status()).isEqualTo(503);
+        assertThat(count("report")).isOne();
+    }
+
     private String statusOf(long user,String type) {
         return db.queryForObject("SELECT status FROM user_restriction WHERE user_id=? AND type=?",
                 String.class,user,type);
@@ -1005,7 +1364,7 @@ class ForumHttpTest {
         return db.queryForObject("SELECT COUNT(*) FROM "+table,Long.class);
     }
 
-    record Response(int status,JsonNode json) {
+    record Response(int status,JsonNode json,String cacheControl) {
         String code() { return json.get("code").asText(); }
     }
 
@@ -1017,6 +1376,7 @@ class ForumHttpTest {
         if(key!=null) builder.header("Idempotency-Key",key);
         var response=CLIENT.send(builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():
                 HttpRequest.BodyPublishers.ofString(body)).build(),HttpResponse.BodyHandlers.ofString());
-        return new Response(response.statusCode(),response.body().isEmpty()?null:JSON.readTree(response.body()));
+        return new Response(response.statusCode(),response.body().isEmpty()?null:JSON.readTree(response.body()),
+                response.headers().firstValue("cache-control").orElse(null));
     }
 }

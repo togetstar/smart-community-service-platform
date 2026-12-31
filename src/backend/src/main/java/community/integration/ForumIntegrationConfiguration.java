@@ -1,13 +1,10 @@
 package community.integration;
 
 import community.common.Digests;
-import community.common.Inputs;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.sql.Timestamp;
@@ -39,46 +36,5 @@ public class ForumIntegrationConfiguration {
                 return Map.of("kind", "NAMED", "userId", Long.toString(userId), "displayName", name);
             }
         };
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(ForumPorts.Notifications.class)
-    ForumPorts.Notifications forumNotifications(JdbcClient jdbc, Clock clock) {
-        return (eventId, type, recipientIds, targetType, targetId, payload) -> {
-            if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-                throw new IllegalStateException("Comment notification requires the caller transaction");
-            }
-            // This temporary adapter only supports the event M3 sends. The M6 bean owns other events.
-            if (!"COMMENT".equals(type) || !"POST".equals(targetType)
-                    || recipientIds == null || recipientIds.isEmpty()
-                    || recipientIds.stream().anyMatch(id -> id == null || id <= 0)) {
-                throw new IllegalArgumentException("Invalid comment notification");
-            }
-            Inputs.id(eventId);
-            long postId=Inputs.id(targetId);
-            if (!Map.of("commentId",eventId,"postId",targetId).equals(payload)) {
-                throw new IllegalArgumentException("Invalid comment notification payload");
-            }
-            for (long recipientId : recipientIds.stream().distinct().sorted().toList()) {
-                writeCommentNotification(jdbc,clock,recipientId,eventId,postId);
-            }
-        };
-    }
-
-    private void writeCommentNotification(JdbcClient jdbc,Clock clock,long recipientId,String eventId,long postId) {
-            try {
-                jdbc.sql("""
-                        INSERT INTO notification(user_id,type,event_id,title,summary,target_type,target_id,created_at)
-                        VALUES(:user,'COMMENT',:event,'收到新评论','你的帖子有新评论','POST',:post,:now)
-                        """).param("user", recipientId).param("event", eventId)
-                        .param("post", postId).param("now", Timestamp.from(clock.instant())).update();
-            } catch (DuplicateKeyException error) {
-                boolean sameTarget = jdbc.sql("""
-                        SELECT id FROM notification WHERE user_id=:user AND type='COMMENT'
-                        AND event_id=:event AND target_type='POST' AND target_id=:post FOR UPDATE
-                        """).param("user", recipientId).param("event", eventId).param("post", postId)
-                        .query(Long.class).optional().isPresent();
-                if (!sameTarget) throw error;
-            }
     }
 }

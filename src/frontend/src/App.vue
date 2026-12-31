@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { IconBook, IconPlus, IconMessage, IconNotification, IconApps, IconThunderbolt,
   IconFile, IconStar, IconSafe, IconTag, IconUser, IconHeart, IconDown, IconSchedule } from '@arco-design/web-vue/es/icon'
 import { useSession } from './stores/session'
 import { forum, type Board } from './api/forum'
 import { comingSoon } from './comingSoon'
+import { permissions } from './modules/governance/api'
+const canManage = ref(false)
 
 const route = useRoute()
 const router = useRouter()
@@ -30,9 +32,12 @@ async function loadBoards() {
   } catch { boardError.value = true }
 }
 onMounted(() => {
+  window.addEventListener('boards-changed', loadBoards)
+  void permissions().then(codes => { canManage.value = codes.length > 0 }).catch(() => {})
   void session.refresh().catch(() => {})
   void loadBoards()
 })
+onUnmounted(() => window.removeEventListener('boards-changed', loadBoards))
 </script>
 
 <template>
@@ -47,7 +52,7 @@ onMounted(() => {
         </form>
         <a-button type="primary" @click="router.push('/posts/new')"><template #icon><icon-plus /></template>发帖</a-button>
         <a-button type="text" aria-label="私信" @click="comingSoon('私信')"><template #icon><icon-message /></template><span class="wide">私信</span></a-button>
-        <a-button type="text" aria-label="通知" @click="comingSoon('通知')"><template #icon><icon-notification /></template><span class="wide">通知</span></a-button>
+        <a-button type="text" aria-label="通知" @click="router.push('/me/notifications')"><template #icon><icon-notification /></template><span class="wide">通知</span></a-button>
         <a-dropdown v-if="session.user" trigger="click" position="br">
           <a-button type="text" class="account" aria-label="个人菜单">
             <a-avatar :size="28">{{ session.user.nickname.slice(0, 1) }}</a-avatar>
@@ -57,7 +62,7 @@ onMounted(() => {
             <a-doption @click="comingSoon('个人资料')">个人资料</a-doption>
             <a-doption @click="router.push('/me/posts')">我的帖子</a-doption>
             <a-doption @click="router.push('/me/favorites')">我的收藏</a-doption>
-            <a-doption v-if="session.user.isAdmin === true" @click="comingSoon('管理中心')">管理中心</a-doption>
+            <a-doption v-if="canManage" @click="router.push('/admin/governance')">管理中心</a-doption>
           </template>
         </a-dropdown>
         <a-button v-else @click="comingSoon('登录')"><template #icon><icon-user /></template>登录</a-button>
@@ -80,7 +85,8 @@ onMounted(() => {
             <a-menu-item key="/me/posts" @click="router.push('/me/posts')"><icon-file />我的帖子</a-menu-item>
             <a-menu-item key="/me/favorites" @click="router.push('/me/favorites')"><icon-star />我的收藏</a-menu-item>
             <a-menu-item key="/me/errands"><RouterLink to="/me/errands" class="nav-link"><icon-schedule />我的任务</RouterLink></a-menu-item>
-            <a-menu-item key="reports" @click="comingSoon('我的举报')"><icon-safe />我的举报</a-menu-item>
+            <a-menu-item key="/me/reports" @click="router.push('/me/reports')"><icon-safe />我的举报</a-menu-item>
+            <a-menu-item v-if="canManage" key="/admin/governance" @click="router.push('/admin/governance')">社区管理</a-menu-item>
             <a-menu-item key="/me/pet"><RouterLink to="/me/pet" class="nav-link"><icon-heart />我的宠物</RouterLink></a-menu-item>
           </a-menu-item-group>
         </a-menu>

@@ -30,6 +30,7 @@ public class ForumBrowserFixture {
     ApplicationRunner browserData(JdbcTemplate db, DataSource dataSource, PostService posts) {
         return args -> {
             ForumFixtures.reset(db, dataSource, false);
+            ForumFixtures.governance(db, false);
             ErrandFixtures.install(dataSource, false);
             PetFixture.install(dataSource);
             for (int i = 1; i <= 20; i++) {

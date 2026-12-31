@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test'
+
+test('M4 学生举报、管理员下架、本人查看结论', async ({ page, context, baseURL }) => {
+  const login = (id: number) => context.addCookies([{ name: 'community_session', value: 'token' + id, url: baseURL! }])
+  await login(1)
+  await page.goto('/posts/1')
+  await page.getByRole('button', { name: '举报', exact: true }).click()
+  await page.getByRole('button', { name: '提交举报' }).click()
+  await expect(page.getByText(/举报已提交/)).toBeVisible()
+  await login(3)
+  await page.goto('/admin/governance')
+  await page.getByRole('button', { name: '处理举报' }).click()
+  await page.locator('.arco-modal .arco-select').click()
+  await page.getByText('下架内容', { exact: true }).click()
+  await page.getByPlaceholder('给举报人的处理结论').fill('核实后已下架')
+  await page.getByPlaceholder('操作理由（必填）').fill('重复发布')
+  await page.getByRole('button', { name: '确认提交' }).click()
+  await expect(page.getByText('操作已保存')).toBeVisible()
+  await login(1)
+  await page.goto('/me/reports')
+  await expect(page.getByText(/核实后已下架/)).toBeVisible()
+  await expect(page.getByText('内容已不可见')).toBeVisible()
+})

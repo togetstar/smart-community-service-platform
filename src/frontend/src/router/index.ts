@@ -5,6 +5,11 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: Feed },
+    { path: '/me/notifications', component: () => import('../modules/notification/Inbox.vue') },
+    { path: '/me/restrictions', component: () => import('../modules/governance/Governance.vue') },
+    { path: '/me/reports/:reportId', component: () => import('../modules/governance/Governance.vue') },
+    { path: '/me/reports', component: () => import('../modules/governance/Governance.vue') },
+    { path: '/admin/governance', component: () => import('../modules/governance/Governance.vue') },
     { path: '/errands', meta: { errand: true }, component: () => import('../modules/errand/ErrandHome.vue') },
     { path: '/me/errands', meta: { errand: true }, component: () => import('../modules/errand/ErrandHome.vue') },
     { path: '/errands/new', meta: { errand: true }, component: () => import('../modules/errand/Publish.vue') },

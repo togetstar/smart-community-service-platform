@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test'
+
+test('M6 评论通知只对收件人可见，标记后刷新仍已读', async ({ page, context, baseURL }) => {
+  const login = (id: number) => context.addCookies([{ name: 'community_session', value: 'token' + id, url: baseURL! }])
+  await login(1)
+  await page.goto('/posts/2')
+  await page.getByPlaceholder('写下你的评论').fill('图书馆的开放时间有更新吗？')
+  const response = page.waitForResponse(r => r.url().endsWith('/posts/2/comments') && r.request().method() === 'POST')
+  await page.getByRole('button', { name: '发表评论' }).click()
+  expect((await response).status()).toBe(201)
+  await login(2)
+  await page.goto('/')
+  await page.getByRole('button', { name: '通知', exact: true }).click()
+  const first = page.locator('article').first()
+  await expect(first).toContainText('你的帖子有新评论')
+  await expect(first).not.toContainText('开放时间')
+  await first.getByText('标记已读').click()
+  await expect(first.getByText('已读', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(first.getByText('已读', { exact: true })).toBeVisible()
+  await first.getByText('查看详情').click()
+  await expect(page).toHaveURL(/\/posts\/2$/)
+})
