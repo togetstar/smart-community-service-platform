@@ -26,7 +26,9 @@ public final class ForumFixtures {
     public static void reset(JdbcTemplate db, DataSource dataSource, boolean mysql) throws Exception {
         if (mysql) {
             if (!"community_m2m3_test".equals(db.queryForObject("SELECT DATABASE()", String.class))) throw new IllegalStateException("Refusing to reset a non-test database");
-            for (String table : java.util.List.of("notification","favorite","post_like","comment","post","board",
+            for (String table : java.util.List.of("errand_audit","errand_confirmation","errand_permission",
+                    "dispute_handling_record","dispute_message","task_dispute","cancellation_request","errand_task",
+                    "notification","favorite","post_like","comment","post","board",
                     "admin_audit_log","report","role_permission","user_role","permission","`role`",
                     "user_restriction","auth_session","user_account")) db.execute("DROP TABLE IF EXISTS "+table);
         } else {
@@ -40,12 +42,16 @@ public final class ForumFixtures {
                 CREATE TABLE auth_session(user_id BIGINT NOT NULL, token_digest VARCHAR(64) PRIMARY KEY,
                   status VARCHAR(16) NOT NULL, expires_at TIMESTAMP NOT NULL)
                 """);
-        db.execute("""
+        String restrictionTable="""
                 CREATE TABLE user_restriction(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT NOT NULL,
                   type VARCHAR(16) NOT NULL,reason VARCHAR(500) NOT NULL,start_at DATETIME(6) NOT NULL,
                   end_at DATETIME(6),status VARCHAR(16) NOT NULL,created_by BIGINT NOT NULL,
-                  revoked_at TIMESTAMP,revoked_by BIGINT)
-                """);
+                  revoked_at TIMESTAMP,revoked_by BIGINT,
+                  active_type VARCHAR(16) GENERATED ALWAYS AS (CASE WHEN status='ACTIVE' THEN type ELSE NULL END) STORED,
+                  UNIQUE(user_id,active_type))
+                """;
+        if (!mysql) restrictionTable=restrictionTable.replace(" STORED","");
+        db.execute(restrictionTable);
         db.execute("""
                 CREATE TABLE notification(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,type VARCHAR(32),
                   event_id VARCHAR(64),title VARCHAR(120),summary VARCHAR(120),target_type VARCHAR(32),

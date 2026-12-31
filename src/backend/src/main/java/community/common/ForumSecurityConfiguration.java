@@ -81,7 +81,10 @@ public class ForumSecurityConfiguration {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
-            if (request.getRequestURI().startsWith(request.getContextPath()+"/me/notifications")) {
+            String uri=request.getRequestURI();
+            String contextPath=request.getContextPath();
+            String path=contextPath.isEmpty()?uri:uri.substring(contextPath.length());
+            if (path.startsWith("/me/") || path.startsWith("/admin/")) {
                 response.setHeader("Cache-Control","private, no-store");
             }
             Cookie[] cookies = request.getCookies();

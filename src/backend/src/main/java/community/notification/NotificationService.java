@@ -96,18 +96,19 @@ public class NotificationService implements ForumPorts.Notifications {
         Text text=render(event,type,target,key,payload);
         var now=Timestamp.from(clock.instant());
         for (long user:users.stream().distinct().sorted().toList()) {
-            try {
-                db.update("""
-                        INSERT INTO notification(user_id,type,event_id,title,summary,target_type,target_id,created_at)
-                        VALUES(?,?,?,?,?,?,?,?)
-                        """,user,type,event,text.title,text.summary,target,targetId,now);
-            } catch (DuplicateKeyException duplicate) {
-                // Locking read sees the committed winner even under MySQL repeatable read.
-                var match=db.queryForList("""
-                        SELECT id FROM notification WHERE user_id=? AND type=? AND event_id=?
-                        AND target_type=? AND target_id=? FOR UPDATE
-                        """,Long.class,user,type,event,target,targetId);
-                if (match.isEmpty()) throw duplicate;
+            // Atomic upsert avoids S->X lock upgrades when several callers replay the same event.
+            db.update("""
+                    INSERT INTO notification(user_id,type,event_id,title,summary,target_type,target_id,created_at)
+                    VALUES(?,?,?,?,?,?,?,?)
+                    ON DUPLICATE KEY UPDATE id = id
+                    """,user,type,event,text.title,text.summary,target,targetId,now);
+            // Locking read sees the committed winner even under MySQL repeatable read.
+            var stored=db.query("""
+                    SELECT target_type,target_id FROM notification WHERE user_id=? AND type=? AND event_id=? FOR UPDATE
+                    """,(rs,n)->new Object[]{rs.getString(1),rs.getLong(2)},user,type,event)
+                    .stream().findFirst();
+            if (stored.isEmpty() || !target.equals(stored.get()[0]) || targetId!=(Long)stored.get()[1]) {
+                throw new DuplicateKeyException("Notification event id is bound to another target");
             }
         }
     }

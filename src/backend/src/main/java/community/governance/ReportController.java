@@ -1,6 +1,7 @@
 package community.governance;
 
 import community.common.*;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,15 +49,31 @@ public class ReportController {
                 .orElseThrow(()->new ApiException(404,"TARGET_UNAVAILABLE","内容不存在"));
         if ("DELETED".equals(target.status())) throw new ApiException(400,"TARGET_NOT_REPORTABLE","内容已删除");
         if (target.authorId()==user) throw new ApiException(400,"TARGET_SELF_REPORT_NOT_ALLOWED","不能举报自己的内容");
-        var existing=db.queryForList("""
-                SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND action IS NULL
-                FOR UPDATE
-                """,String.class,user,type,id);
+        var existing=pendingReports(user,type,id);
         if (!existing.isEmpty()) return ResponseEntity.ok(Map.of("reportId",existing.getFirst(),"duplicate",true));
-        long key=support.insert("""
-                INSERT INTO report(reporter_id,target_type,target_id,reason,detail,created_at) VALUES(?,?,?,?,?,?)
-                """,user,type,id,reason,detail,support.now());
-        return ResponseEntity.status(201).body(Map.of("reportId",Long.toString(key)));
+        try {
+            long key=support.insert("""
+                    INSERT INTO report(reporter_id,target_type,target_id,reason,detail,created_at) VALUES(?,?,?,?,?,?)
+                    """,user,type,id,reason,detail,support.now());
+            return ResponseEntity.status(201).body(Map.of("reportId",Long.toString(key)));
+        } catch (DuplicateKeyException duplicate) {
+            var raced=pendingReportsForUpdate(user,type,id);
+            if (raced.isEmpty()) throw duplicate;
+            return ResponseEntity.ok(Map.of("reportId",raced.getFirst(),"duplicate",true));
+        }
+    }
+
+    private List<String> pendingReports(long user,String type,long target) {
+        return db.queryForList("""
+                SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND pending_key=1
+                """,String.class,user,type,target);
+    }
+
+    private List<String> pendingReportsForUpdate(long user,String type,long target) {
+        return db.queryForList("""
+                SELECT id FROM report WHERE reporter_id=? AND target_type=? AND target_id=? AND pending_key=1
+                FOR UPDATE
+                """,String.class,user,type,target);
     }
 // 举报记录行映射器
     private static final org.springframework.jdbc.core.RowMapper<Report> ROW=(r,n)->new Report(
@@ -84,15 +101,14 @@ public class ReportController {
             target.put("type",r.type);
             target.put("id",Long.toString(r.target));
             target.put("available",visible);
-            target.put("summary",visible?t.summary():null);
+            target.put("summary",visible?t.summary():"内容已不可见");
             Map<String,Object> result=new LinkedHashMap<>();
             if (admin) {
                 result.put("reporterId",Long.toString(r.reporter));
                 result.put("operatorId",r.operator);
-                if (visible) {
-                    target.put("anonymous",t.anonymous());
-                    target.put("anonymousAlias",t.anonymousAlias());
-                }
+                target.put("status",t==null?"DELETED":t.status());
+                target.put("anonymous",t!=null && t.anonymous());
+                target.put("anonymousAlias",t==null?null:t.anonymousAlias());
             }
             result.put("id",r.id);
             result.put("target",target);

@@ -86,8 +86,7 @@ public class NotificationController {
             case "POST" -> posts.batchGetPublicSummaries(java.util.List.of(key)).containsKey(key);
             case "REPORT" -> exists("SELECT id FROM report WHERE id=? AND reporter_id=?",key,user);
             case "RESTRICTION" -> exists("SELECT id FROM user_restriction WHERE id=? AND user_id=?",key,user);
-            case "ERRAND" -> exists("SELECT id FROM errand_task WHERE id=? AND (publisher_id=? OR acceptor_id=?)",
-                    key,user,user);
+            case "ERRAND" -> exists("SELECT id FROM errand_task WHERE id=?",key);
             case "CONTACT_REQUEST" -> contact(key,user);
             default -> false;
         };
@@ -96,16 +95,16 @@ public class NotificationController {
     }
 
     private boolean exists(String sql,Object... params) {
-        return !db.queryForList(sql,Long.class,params).isEmpty();
-    }
-
-    private boolean contact(long id,long user) {
         try {
-            return exists("SELECT id FROM contact_request WHERE id=? AND recipient_id=?",id,user);
+            return !db.queryForList(sql,Long.class,params).isEmpty();
         } catch (BadSqlGrammarException e) {
-            // M5 may not have installed its table yet. Do not mask other SQL failures.
+            // The owning module may not have installed its table yet. Do not mask other SQL failures.
             if ("42S02".equals(e.getSQLException().getSQLState())) return false;
             throw e;
         }
+    }
+
+    private boolean contact(long id,long user) {
+        return exists("SELECT id FROM contact_request WHERE id=? AND recipient_id=?",id,user);
     }
 }

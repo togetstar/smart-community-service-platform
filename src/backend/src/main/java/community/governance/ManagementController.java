@@ -1,6 +1,7 @@
 package community.governance;
 
 import community.common.*;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -142,15 +143,25 @@ public class ManagementController {
         Instant start=input.startAt==null?now.toInstant():input.startAt;
         Instant end=input.endAt;
         if (end!=null && (!end.isAfter(start)||!end.isAfter(now.toInstant()))) throw ApiException.invalid();
-        if (!db.queryForList("SELECT id FROM user_restriction WHERE user_id=? AND type=? AND status='ACTIVE' FOR UPDATE",
+        if (!db.queryForList("SELECT id FROM user_restriction WHERE user_id=? AND active_type=?",
                 Long.class,user,type).isEmpty())
-            throw new ApiException(409,"RESTRICTION_ALREADY_ACTIVE","此类限制已存在");
-        long key=support.insert("""
-                INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by,created_at)
-                VALUES(?,?,?,?,?,'ACTIVE',?,?)
-                """,user,type,reason,Timestamp.from(start),end==null?null:Timestamp.from(end),actor,now);
+            return restrictionAlreadyActive();
+        long key;
+        try {
+            key=support.insert("""
+                    INSERT INTO user_restriction(user_id,type,reason,start_at,end_at,status,created_by,created_at)
+                    VALUES(?,?,?,?,?,'ACTIVE',?,?)
+                    """,user,type,reason,Timestamp.from(start),end==null?null:Timestamp.from(end),actor,now);
+        } catch (DuplicateKeyException duplicate) {
+            return restrictionAlreadyActive();
+        }
         recordChange(user,key,type,reason,false);
         return ResponseEntity.status(201).body(new Created(Long.toString(key),type,"ACTIVE",start,end));
+    }
+
+    private static ResponseEntity<?> restrictionAlreadyActive() {
+        return ResponseEntity.status(409).body(Map.of(
+                "code","RESTRICTION_ALREADY_ACTIVE","message","此类限制已存在"));
     }
 
     @PostMapping("/admin/users/{id}/restrictions/{key}/revoke")
