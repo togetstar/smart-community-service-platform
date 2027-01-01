@@ -30,10 +30,15 @@ public class ForumIntegrationConfiguration {
                         .query(Long.class).optional();
             }
 
-            public Map<String, Object> namedAuthor(long userId) {
+            public ForumPorts.MinimalAccount minimalAccount(long userId) {
                 String name = jdbc.sql("SELECT nickname FROM user_account WHERE id = :id")
                         .param("id", userId).query(String.class).single();
-                return Map.of("kind", "NAMED", "userId", Long.toString(userId), "displayName", name);
+                return new ForumPorts.MinimalAccount(Long.toString(userId), name);
+            }
+
+            public Map<String, Object> namedAuthor(long userId) {
+                var account = minimalAccount(userId);
+                return Map.of("kind", "NAMED", "userId", account.userId(), "displayName", account.nickname());
             }
         };
     }

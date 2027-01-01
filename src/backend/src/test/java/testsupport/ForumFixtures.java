@@ -18,6 +18,8 @@ public final class ForumFixtures {
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         if (!mysql) sql=sql.replace(" STORED","");
         for (String statement:sql.split(";")) if (!statement.isBlank()) db.execute(statement);
+        db.execute(new org.springframework.core.io.ClassPathResource("db/migration/V20270102000237__m4_anonymous_trace.sql")
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
         db.update("INSERT INTO `role`(id,code) VALUES(1,'test')");
         db.update("INSERT INTO user_role VALUES(3,1)");
         db.update("INSERT INTO role_permission SELECT 1,id FROM permission");

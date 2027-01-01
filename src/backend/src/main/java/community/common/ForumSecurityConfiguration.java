@@ -39,7 +39,7 @@ public class ForumSecurityConfiguration {
         return http.securityMatcher("/boards", "/posts", "/posts/**", "/comments/**",
                         "/reports", "/me/reports/**", "/me/restrictions/current", "/me/permissions",
                         "/me/notifications/**",
-                        "/admin/reports/**", "/admin/users/**", "/admin/boards/**", "/admin/audit-logs",
+                        "/admin/posts/**", "/admin/reports/**", "/admin/users/**", "/admin/boards/**", "/admin/audit-logs",
                         "/errands", "/errands/**", "/cancellations/**", "/disputes/**", "/me/errands",
                         "/admin/errands/**", "/admin/errand-disputes", "/admin/errand-disputes/**",
                         "/me/profile", "/me/posts", "/me/favorites", "/me/pet", "/me/pet/check-ins")

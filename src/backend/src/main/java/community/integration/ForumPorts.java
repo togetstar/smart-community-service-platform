@@ -7,7 +7,10 @@ import java.util.Optional;
 public final class ForumPorts {
     private ForumPorts() {}
 
+    public record MinimalAccount(String userId, String nickname) {}
+
     public interface Accounts {
+        MinimalAccount minimalAccount(long userId);
         Optional<Long> currentUser(String token);
         Map<String, Object> namedAuthor(long userId);
     }
