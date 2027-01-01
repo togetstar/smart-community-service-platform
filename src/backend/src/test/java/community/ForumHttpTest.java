@@ -1033,6 +1033,7 @@ class ForumHttpTest {
         var guest=request("POST",path,null,TRACE_REASON,null);
         assertThat(guest.status()).isEqualTo(401);
         assertThat(guest.code()).isEqualTo("AUTH_REQUIRED");
+        assertThat(guest.cacheControl()).isEqualTo("private, no-store");
         var ordinary=request("POST",path,2,TRACE_REASON,null);
         assertThat(ordinary.status()).isEqualTo(403);
         assertThat(ordinary.code()).isEqualTo("PERMISSION_DENIED");
@@ -1050,14 +1051,21 @@ class ForumHttpTest {
             assertThat(denied.code()).isEqualTo("INVALID_INPUT");
         }
         for (String bad : java.util.List.of("abc","0","-1","9".repeat(25))) {
-            assertThat(request("POST","/admin/posts/"+bad+"/trace-anonymous",3,TRACE_REASON,null).code()).isEqualTo("INVALID_INPUT");
+            var malformed=request("POST","/admin/posts/"+bad+"/trace-anonymous",3,TRACE_REASON,null);
+            assertThat(malformed.status()).isEqualTo(400);
+            assertThat(malformed.code()).isEqualTo("INVALID_INPUT");
         }
-        assertThat(request("POST",path,3,"",null).code()).isEqualTo("INVALID_INPUT");
+        var empty=request("POST",path,3,"",null);
+        assertThat(empty.status()).isEqualTo(400);
+        assertThat(empty.code()).isEqualTo("INVALID_INPUT");
+        assertThat(empty.cacheControl()).isEqualTo("private, no-store");
         String named=publish(1,BODY,"named");
         var invalid=request("POST","/admin/posts/"+named+"/trace-anonymous",3,TRACE_REASON,null);
         assertThat(invalid.status()).isEqualTo(400);
         assertThat(invalid.code()).isEqualTo("POST_NOT_ANONYMOUS");
+        assertThat(invalid.json().get("message").asText()).isEqualTo("该帖子不是匿名帖");
         var absent=request("POST","/admin/posts/999999/trace-anonymous",3,TRACE_REASON,null);
+        assertThat(absent.cacheControl()).isEqualTo("private, no-store");
         assertThat(absent.status()).isEqualTo(404);
         assertThat(absent.code()).isEqualTo("POST_UNAVAILABLE");
         assertThat(count("admin_audit_log")).isZero();
@@ -1145,6 +1153,7 @@ class ForumHttpTest {
         assertThat(request("PUT","/posts/"+id+"/favorite",2,null,null).status()).isEqualTo(200);
         db.execute("ALTER TABLE admin_audit_log ADD CONSTRAINT trace_fault CHECK (action<>'TRACE_ANONYMOUS')");
         var failed=request("POST",path,3,TRACE_REASON,null);
+        assertThat(failed.cacheControl()).isEqualTo("private, no-store");
         assertThat(failed.status()).isEqualTo(503);
         assertThat(failed.code()).isEqualTo("SERVICE_UNAVAILABLE");
         assertThat(failed.json()).isEqualTo(JSON.readTree("{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"操作未完成，请稍后重试\"}"));
