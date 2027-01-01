@@ -24,7 +24,7 @@
 | `MyReport` | `id`、`target`、`reason`、`detail`（未填写为 `null`）、`status`（`PENDING` / `UPHELD` / `REJECTED`）、`conclusion`（待处理为 `null`）、`action`（待处理为 `null`）、`createdAt`、`processedAt`（待处理为 `null`）。 |
 | `AdminReport` | 包含 `MyReport` 的举报信息，另含 `reporterId`（仅授权管理核查可见的最小标识，字段范围待 TBD-01）、`operatorId`（未处理为 `null`）；`target` 为管理核查视图，含当前内容状态（`VISIBLE` / `HIDDEN` / `DELETED`）、`anonymous` 匿名标识与 `anonymousAlias`（可空，非匿名或未设置时为 `null`），不返回 `authorId`。`HIDDEN` 内容允许读取摘要供复核（`available=true`）；`DELETED` 内容返回统一占位文案且 `available=false`。 |
 | `CurrentRestriction` | `id`、`type`（`POST` / `COMMENT`）、`reason`、`startAt`、`endAt`（永久限制为 `null`）。 |
-| `TraceResult` | `auditId`、`postId`、`author`：最小账号信息，默认仅 `userId` 与公开展示名 `nickname`；字段白名单待 TBD-01 确认，不返回学号、手机号等非公开资料。 |
+| `TraceResult` | `auditId`、`postId`、`author`：最小账号信息，仅 `userId` 与公开展示名 `nickname`，不返回学号、手机号等非公开资料。 |
 
 举报接口的 `status` 为计算字段。查询待处理用 `action IS NULL`，驳回用 `action = 'NONE'`，成立匹配 `VIOLATION_CONFIRMED` 或 `CONTENT_REMOVED`。写入仅保存动作与处理信息。
 
@@ -110,8 +110,8 @@
 | 409 | `RESTRICTION_NOT_ACTIVE` | 待解除的限制已解除或已到期。例：`该限制已解除或已到期` |
 | 409 | `BOARD_ALREADY_DISABLED` | 板块已停用。例：`该板块已停用` |
 | 400 | `POST_NOT_ANONYMOUS` | 追溯目标不是匿名帖。例：`该帖子不是匿名帖` |
-| 403 | `INVALID_ORIGIN` | 追溯请求来源不符合白名单。 |
-| 503 | `SERVICE_UNAVAILABLE` | 追溯事务或审计失败，不返回作者信息或审计号。 |
+| 403 | `INVALID_ORIGIN` | 写请求来源不符合白名单。例：`请求来源不合法` |
+| 503 | `SERVICE_UNAVAILABLE` | 事务或审计失败。追溯失败时不返回作者信息或审计号。例：`操作未完成，请稍后重试` |
 
 ## 6. 进程内模块接口
 
@@ -122,7 +122,7 @@
 | M2 → M4 `AnonymousAuthorService.projectAnonymousAuthor(alias)` → `AuthorView` | 只传入公开别名；投影不读取真实作者，也不回查公开详情。 |
 | M4 → M2 `PostMutationService.hide(postId, operatorId, reason)` / M4 → M3 `CommentModerationService.hide(commentId, operatorId, reason)` | 处置由数据归属模块加锁并写入 `status='HIDDEN'` 及 `removed_by`、`removed_at`、`remove_reason`；M4 负责授权校验与审计，调用与审计处于同一事务。评论隐藏后由 M3 同步更新或重算可见评论数。 |
 | M4 → M2 `PostService.getRealAuthor(postId)` → `authorId` | 帖子数据归 M2 存储，由 M2 提供记录（旧版 M4-3.5 时序图的 M5 标注待修订）。仅供授权追溯链路调用；调用前必须校验 `anonymous:trace` 与追溯理由；M4 写 `TRACE_ANONYMOUS` 审计并最小化返回。接口需能区分“帖子不存在 / 非匿名 / 返回作者 ID”，或由 M4 先经 `ContentQueryService` 读取状态与匿名标记。 |
-| M4 → M1 `AuthContext.requireUser(session)`、`AccountQueryService.exists(userId)` / `getMinimalAccount(userId, fieldSet)` | 会话到 `CurrentUser`；目标账号存在性校验；追溯最小字段经 `getMinimalAccount` 获取，字段白名单待 TBD-01 确认。 |
+| M4 → M1 `AuthContext.requireUser(session)`、`AccountQueryService.exists(userId)` / `getMinimalAccount(userId, fieldSet)` | 会话到 `CurrentUser`；目标账号存在性校验；追溯最小字段经 `getMinimalAccount` 获取，追溯白名单为 `{userId,nickname}`。 |
 | M4 → M1 账号查询，M1 → M4 权限读取 | M1 提供账号 ID 和昵称供管理员选择限制对象。M1 查询本人权限时，M4 返回当前用户的有效权限码。角色与权限初始化由配置管理。 |
 | M4 → M6 [NotificationService.notify](M6-API契约.md) | 业务事务内调用 M6 写入 `report_result`、`account_restricted`、`account_restored` 通知。通知写入失败时业务与审计一同回滚。限制到期仅更新状态，不发送恢复通知（是否补发待确认）。 |
 | M4 → M2 `BoardAdminService`（FR-21） | `create` / `update` / `disable`；M4 负责鉴权与审计，M2 实际写入并与发布、迁板共用板块写锁。接口名与路由待 M2 评审确认。 |
@@ -145,4 +145,4 @@ M7 调用 M4 的 `appendAudit(tx,operatorId,action,targetType,targetId,reason,ex
 | FR-21 板块维护 | 新增、修改、停用同步反映到公开板块入口；停用后向该板块新发帖被拒；非授权管理员操作被拒；成功操作写入对应动作、板块 ID 和理由。空理由或仅提交修改理由时返回 400，审计失败时板块不变。 |
 | FR-24 匿名发布对接 | M2 `POST /posts` 接受 `isAnonymous`；M4 的 `projectAnonymousAuthor(alias)` 只返回匿名标识，匿名作者对象不含 `authorId` 或 `userId`；别名生成规则待确认。 |
 
-**评审待确认**　TBD-01 追溯最小字段白名单及管理员核查 `reporterId` 字段范围；`detail`、`conclusion`、`reason` 的字符上限（本稿按 `detail` 500、`conclusion` 500、`reason` 500 拟）；M4 写接口是否统一套用 M1/M5 的 Origin 校验与 `403 INVALID_ORIGIN`；板块名称长度上限；限制到期是否补发恢复通知及是否需到期审计留痕；设计初稿 §3.4“返回限制理由与期限”以本契约固定错误体口径为准，需同步修订初稿；M4-3.3/3.4/3.5 时序图差异需同步修订：M4-3.4 新建限制 200→201、撤销 409→404/409 拆分与路径 `{restrictionId}`、当前限制响应补 `id`、创建/解除前先惰性过期；M4-3.5 `PostService` 归属 M5→M2 与 400→404/400 错误拆分；M4-3.3 增加 DELETED/HIDDEN 处置分支。
+**评审待确认**　TBD-01 管理员核查 `reporterId` 字段范围；`detail`、`conclusion`、`reason` 的字符上限（本稿按 `detail` 500、`conclusion` 500、`reason` 500 拟）；M4 写接口是否统一套用 M1/M5 的 Origin 校验与 `403 INVALID_ORIGIN`；板块名称长度上限；限制到期是否补发恢复通知及是否需到期审计留痕；设计初稿 §3.4“返回限制理由与期限”以本契约固定错误体口径为准，需同步修订初稿；M4-3.3/3.4/3.5 时序图差异需同步修订：M4-3.4 新建限制 200→201、撤销 409→404/409 拆分与路径 `{restrictionId}`、当前限制响应补 `id`、创建/解除前先惰性过期；M4-3.5 `PostService` 归属 M5→M2 与 400→404/400 错误拆分；M4-3.3 增加 DELETED/HIDDEN 处置分支。
