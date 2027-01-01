@@ -536,6 +536,9 @@ class ForumHttpTest {
         var comment=request("POST","/posts/"+id+"/comments",2,"{\"body\":\"隐私正文\"}",null);
         assertThat(comment.status()).isEqualTo(201);
         String commentId=comment.json().get("comment").get("id").asText();
+        var named=JSON.readTree("{\"kind\":\"NAMED\",\"userId\":\"2\",\"displayName\":\"小乙\"}");
+        assertThat(comment.json().get("comment").get("author")).isEqualTo(named);
+        assertThat(request("GET","/posts/"+id,null,null,null).json().get("comments").get("items").get(0).get("author")).isEqualTo(named);
         assertThat(db.queryForObject("SELECT user_id FROM notification",Long.class)).isEqualTo(1L);
         assertThat(db.queryForObject("SELECT type FROM notification",String.class)).isEqualTo("COMMENT");
         assertThat(db.queryForObject("SELECT target_type FROM notification",String.class)).isEqualTo("POST");
@@ -999,6 +1002,7 @@ class ForumHttpTest {
         for (Integer viewer : new Integer[]{null,1,2,3}) {
             for (String url : java.util.List.of("/posts","/posts?q=100")) {
                 var items=request("GET",url,viewer,null,null).json().get("items");
+                assertThat(items.size()).isEqualTo(2);
                 var seen=new java.util.HashSet<String>();
                 for (var item:items) {
                     String id=item.get("id").asText();
@@ -1039,11 +1043,16 @@ class ForumHttpTest {
         assertThat(rejected.statusCode()).isEqualTo(403);
         assertThat(JSON.readTree(rejected.body()).get("code").asText()).isEqualTo("INVALID_ORIGIN");
         for (String input : java.util.List.of("{}","{\"reason\":\"  \"}","{\"reason\":1}",
-                "{\"reason\":\"ok\",\"extra\":1}","{\"reason\":\""+"字".repeat(501)+"\"}")) {
+                "{\"reason\":\"ok\",\"extra\":1}","{\"reason\":\""+"字".repeat(501)+"\"}",
+                "{\"reason\":\""+"😀".repeat(501)+"\"}")) {
             var denied=request("POST",path,3,input,null);
             assertThat(denied.status()).isEqualTo(400);
             assertThat(denied.code()).isEqualTo("INVALID_INPUT");
         }
+        for (String bad : java.util.List.of("abc","0","-1","9".repeat(25))) {
+            assertThat(request("POST","/admin/posts/"+bad+"/trace-anonymous",3,TRACE_REASON,null).code()).isEqualTo("INVALID_INPUT");
+        }
+        assertThat(request("POST",path,3,"",null).code()).isEqualTo("INVALID_INPUT");
         String named=publish(1,BODY,"named");
         var invalid=request("POST","/admin/posts/"+named+"/trace-anonymous",3,TRACE_REASON,null);
         assertThat(invalid.status()).isEqualTo(400);
@@ -1051,9 +1060,14 @@ class ForumHttpTest {
         var absent=request("POST","/admin/posts/999999/trace-anonymous",3,TRACE_REASON,null);
         assertThat(absent.status()).isEqualTo(404);
         assertThat(absent.code()).isEqualTo("POST_UNAVAILABLE");
-        db.update("DELETE FROM role_permission WHERE permission_id IN (SELECT id FROM permission WHERE code='anonymous:trace')");
-        assertThat(request("POST",path,3,TRACE_REASON,null).status()).isEqualTo(403);
         assertThat(count("admin_audit_log")).isZero();
+        assertThat(request("POST",path,3,TRACE_REASON,null).status()).isEqualTo(200);
+        db.update("DELETE FROM role_permission WHERE permission_id IN (SELECT id FROM permission WHERE code='anonymous:trace')");
+        var revoked=request("POST",path,3,TRACE_REASON,null);
+        assertThat(revoked.status()).isEqualTo(403);
+        assertThat(revoked.code()).isEqualTo("PERMISSION_DENIED");
+        assertThat(revoked.cacheControl()).isEqualTo("private, no-store");
+        assertThat(count("admin_audit_log")).isOne();
     }
 
     @Test
@@ -1063,45 +1077,63 @@ class ForumHttpTest {
         String path="/admin/posts/"+id+"/trace-anonymous";
         var alias=request("GET","/posts/"+id,null,null,null).json().get("author");
         request("PUT","/posts/"+id+"/favorite",2,null,null);
-        var first=request("POST",path,3,TRACE_REASON,null);
-        assertThat(first.status()).isEqualTo(200);
-        assertThat(first.cacheControl()).isEqualTo("private, no-store");
-        assertThat(first.json().size()).isEqualTo(3);
-        assertThat(first.json().get("postId").asText()).isEqualTo(id);
-        assertThat(first.json().get("author")).isEqualTo(JSON.readTree("{\"userId\":\"1\",\"nickname\":\"小甲\"}"));
-        String audit=first.json().get("auditId").asText();
-        String extra=db.queryForObject("""
-                SELECT extra_json FROM admin_audit_log WHERE id=? AND operator_id=3 AND action='TRACE_ANONYMOUS'
-                AND target_type='POST' AND target_id=? AND reason='核查举报' AND created_at IS NOT NULL
-                """,String.class,audit,id);
-        var metadata=JSON.readTree(extra);
-        if (!usingMysql() && metadata.isString()) metadata=JSON.readTree(metadata.asText());
-        assertThat(metadata).isEqualTo(JSON.readTree("{\"postId\":\""+id+"\",\"fields\":[\"userId\",\"nickname\"]}"));
-        var again=request("POST",path,3,"{\"reason\":\""+"字".repeat(500)+"\"}",null);
-        assertThat(again.status()).isEqualTo(200);
-        assertThat(again.json().get("auditId").asText()).isNotEqualTo(audit);
+        String audit=assertSuccessfulTrace(path,id);
+        // MySQL counts Unicode characters; H2 VARCHAR counts UTF-16 units.
+        String boundary=(usingMysql() ? "😀" : "字").repeat(500);
+        assertThat(checkTrace(request("POST",path,3,JSON.writeValueAsString(java.util.Map.of("reason",boundary)),null),id,boundary))
+                .isNotEqualTo(audit);
         assertThat(alias.get("kind").asText()).isEqualTo("ANONYMOUS");
         assertThat(alias.size()).isEqualTo(2);
         assertThat(request("GET","/posts/"+id,null,null,null).json().get("author")).isEqualTo(alias);
         assertThat(request("GET","/posts",null,null,null).json().get("items").get(0).get("author")).isEqualTo(alias);
         assertThat(request("GET","/me/favorites",2,null,null).json().get("items").get(0).get("post").get("author")).isEqualTo(alias);
         new TransactionTemplate(transactions).executeWithoutResult(s -> posts.hide(Long.parseLong(id),3,"下架"));
+        assertThat(db.queryForObject("SELECT status FROM post WHERE id=?",String.class,id)).isEqualTo("HIDDEN");
         assertSuccessfulTrace(path,id);
         assertThat(request("DELETE","/posts/"+id,1,null,null).status()).isEqualTo(204);
+        assertThat(db.queryForObject("SELECT status FROM post WHERE id=?",String.class,id)).isEqualTo("DELETED");
         assertSuccessfulTrace(path,id);
         assertThat(count("admin_audit_log WHERE action='TRACE_ANONYMOUS'")).isEqualTo(4);
     }
 
-    private void assertSuccessfulTrace(String path,String id) throws Exception {
-        var result=request("POST",path,3,TRACE_REASON,null);
+    private String assertSuccessfulTrace(String path,String id) throws Exception {
+        return checkTrace(request("POST",path,3,TRACE_REASON,null),id,"核查举报");
+    }
+
+    private String checkTrace(Response result,String id,String reason) throws Exception {
         assertThat(result.status()).isEqualTo(200);
+        assertThat(result.cacheControl()).isEqualTo("private, no-store");
         assertThat(result.json().size()).isEqualTo(3);
         assertThat(result.json().get("postId").asText()).isEqualTo(id);
         assertThat(result.json().get("author")).isEqualTo(JSON.readTree("{\"userId\":\"1\",\"nickname\":\"小甲\"}"));
-        assertThat(db.queryForObject("""
-                SELECT COUNT(*) FROM admin_audit_log WHERE id=? AND target_id=? AND operator_id=3
-                AND target_type='POST' AND action='TRACE_ANONYMOUS' AND reason='核查举报' AND created_at IS NOT NULL
-                """,Long.class,result.json().get("auditId").asText(),id)).isOne();
+        String audit=result.json().get("auditId").asText();
+        String extra=db.queryForObject("""
+                SELECT extra_json FROM admin_audit_log WHERE id=? AND operator_id=3 AND action='TRACE_ANONYMOUS'
+                AND target_type='POST' AND target_id=? AND reason=? AND created_at IS NOT NULL
+                """,String.class,audit,id,reason);
+        var metadata=JSON.readTree(extra);
+        if (!usingMysql() && metadata.isString()) metadata=JSON.readTree(metadata.asText());
+        assertThat(metadata).isEqualTo(JSON.readTree("{\"postId\":\""+id+"\",\"fields\":[\"userId\",\"nickname\"]}"));
+        return audit;
+    }
+
+    @Test
+    void traceConcurrentRequestsHaveDistinctAudits() throws Exception {
+        governance();
+        String id=publishAnonymous();
+        String path="/admin/posts/"+id+"/trace-anonymous";
+        try (var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var start=new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<Response> trace=()->{
+                start.await(5,TimeUnit.SECONDS);
+                return request("POST",path,3,TRACE_REASON,null);
+            };
+            var a=pool.submit(trace);
+            var b=pool.submit(trace);
+            assertThat(checkTrace(a.get(15,TimeUnit.SECONDS),id,"核查举报"))
+                    .isNotEqualTo(checkTrace(b.get(15,TimeUnit.SECONDS),id,"核查举报"));
+        }
+        assertThat(count("admin_audit_log")).isEqualTo(2);
     }
 
     @Test
@@ -1109,6 +1141,8 @@ class ForumHttpTest {
         governance();
         String id=publishAnonymous();
         String path="/admin/posts/"+id+"/trace-anonymous";
+        String alias=db.queryForObject("SELECT anonymous_alias FROM post WHERE id=?",String.class,id);
+        assertThat(request("PUT","/posts/"+id+"/favorite",2,null,null).status()).isEqualTo(200);
         db.execute("ALTER TABLE admin_audit_log ADD CONSTRAINT trace_fault CHECK (action<>'TRACE_ANONYMOUS')");
         var failed=request("POST",path,3,TRACE_REASON,null);
         assertThat(failed.status()).isEqualTo(503);
@@ -1116,7 +1150,10 @@ class ForumHttpTest {
         assertThat(failed.json()).isEqualTo(JSON.readTree("{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"操作未完成，请稍后重试\"}"));
         assertThat(count("admin_audit_log")).isZero();
         var detail=request("GET","/posts/"+id,null,null,null).json();
-        assertAlias(detail,db.queryForObject("SELECT anonymous_alias FROM post WHERE id=?",String.class,id));
+        assertAlias(detail,alias);
+        for (String url:java.util.List.of("/posts","/posts?q=100"))
+            assertAlias(request("GET",url,null,null,null).json().get("items").get(0),alias);
+        assertAlias(request("GET","/me/favorites",2,null,null).json().get("items").get(0).get("post"),alias);
         db.execute("ALTER TABLE admin_audit_log DROP CONSTRAINT trace_fault");
         assertSuccessfulTrace(path,id);
         assertThat(count("admin_audit_log")).isOne();
