@@ -51,7 +51,7 @@
 | FR-19 | `report:handle` | `POST /admin/reports/{id}/handle`，JSON `{action, conclusion, reason}` | `200 {reportId, status, action, processedAt}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 REPORT_UNAVAILABLE`、`409 REPORT_ALREADY_HANDLED` |
 | FR-20 | `account:limit` | `POST /admin/users/{id}/restrictions`，JSON `{type, reason, startAt?, endAt?}` | `201 {restrictionId, type, status, startAt, endAt}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 USER_UNAVAILABLE`、`409 RESTRICTION_ALREADY_ACTIVE` |
 | FR-20 | `account:limit` | `POST /admin/users/{id}/restrictions/{restrictionId}/revoke`，JSON `{reason}` | `200 {restrictionId, status:"REVOKED", revokedAt}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 RESTRICTION_UNAVAILABLE`、`409 RESTRICTION_NOT_ACTIVE` |
-| FR-25 | `anonymous:trace` | `POST /admin/posts/{id}/trace-anonymous`，JSON `{reason}` | `200 TraceResult` | `400 INVALID_INPUT / POST_NOT_ANONYMOUS`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 POST_UNAVAILABLE` |
+| FR-25 | `anonymous:trace` | `POST /admin/posts/{id}/trace-anonymous`，JSON `{reason}`，去除首尾空白后 1～500 字符 | `200 TraceResult` | `400 INVALID_INPUT / POST_NOT_ANONYMOUS`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED / INVALID_ORIGIN`、`404 POST_UNAVAILABLE`、`503 SERVICE_UNAVAILABLE` |
 | FR-21 | `board:manage` | `POST /admin/boards`，JSON `{name, sortOrder, reason}` | `201 {boardId}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED` |
 | FR-21 | `board:manage` | `PATCH /admin/boards/{id}`，JSON `{name?, sortOrder?, reason}` | `200 {id, name, status, sortOrder}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 BOARD_UNAVAILABLE` |
 | FR-21 | `board:manage` | `POST /admin/boards/{id}/disable`，JSON `{reason}` | `200 {id, name, status:"DISABLED", sortOrder}` | `400 INVALID_INPUT`、`401 AUTH_REQUIRED`、`403 PERMISSION_DENIED`、`404 BOARD_UNAVAILABLE`、`409 BOARD_ALREADY_DISABLED` |
@@ -109,7 +109,9 @@
 | 409 | `RESTRICTION_ALREADY_ACTIVE` | 同用户同类型已有 `ACTIVE` 限制（含尚未到 `startAt` 的记录）。例：`已存在同类型有效限制` |
 | 409 | `RESTRICTION_NOT_ACTIVE` | 待解除的限制已解除或已到期。例：`该限制已解除或已到期` |
 | 409 | `BOARD_ALREADY_DISABLED` | 板块已停用。例：`该板块已停用` |
-| 400 | `POST_NOT_ANONYMOUS` | 追溯目标不是匿名帖。例：`该帖子不是匿名帖，无需追溯` |
+| 400 | `POST_NOT_ANONYMOUS` | 追溯目标不是匿名帖。例：`该帖子不是匿名帖` |
+| 403 | `INVALID_ORIGIN` | 追溯请求来源不符合白名单。 |
+| 503 | `SERVICE_UNAVAILABLE` | 追溯事务或审计失败，不返回作者信息或审计号。 |
 
 ## 6. 进程内模块接口
 
