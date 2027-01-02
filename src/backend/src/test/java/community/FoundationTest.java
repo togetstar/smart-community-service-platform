@@ -31,6 +31,7 @@ class FoundationTest {
     @Test
     void migrationCanRunAgainAndOnlyActiveBoardsArePublic() throws Exception {
         assertThat(flyway.migrate().migrationsExecuted).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM permission WHERE code='anonymous:trace'", Long.class)).isOne();
         try (var client = HttpClient.newHttpClient()) {
             var response = get(client,"/boards");
             assertThat(response.statusCode()).isEqualTo(200);

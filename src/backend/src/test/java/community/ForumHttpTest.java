@@ -536,6 +536,9 @@ class ForumHttpTest {
         var comment=request("POST","/posts/"+id+"/comments",2,"{\"body\":\"隐私正文\"}",null);
         assertThat(comment.status()).isEqualTo(201);
         String commentId=comment.json().get("comment").get("id").asText();
+        var named=JSON.readTree("{\"kind\":\"NAMED\",\"userId\":\"2\",\"displayName\":\"小乙\"}");
+        assertThat(comment.json().get("comment").get("author")).isEqualTo(named);
+        assertThat(request("GET","/posts/"+id,null,null,null).json().get("comments").get("items").get(0).get("author")).isEqualTo(named);
         assertThat(db.queryForObject("SELECT user_id FROM notification",Long.class)).isEqualTo(1L);
         assertThat(db.queryForObject("SELECT type FROM notification",String.class)).isEqualTo("COMMENT");
         assertThat(db.queryForObject("SELECT target_type FROM notification",String.class)).isEqualTo("POST");
@@ -980,6 +983,190 @@ class ForumHttpTest {
     }
 
     private void governance() throws Exception { testsupport.ForumFixtures.governance(db,usingMysql()); }
+
+    private String publishAnonymous() throws Exception {
+        return publish(1,BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}","trace");
+    }
+
+    private static final String TRACE_REASON="{\"reason\":\"  核查举报  \"}";
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"匿名用户-AB12","匿名用户-CD34"})
+    void anonymousPairsKeepOnlyTheirAssignedAlias(String second) throws Exception {
+        String first="匿名用户-AB12";
+        org.mockito.Mockito.doReturn(first,second).when(governance).generateAlias();
+        String body=BODY.substring(0,BODY.length()-1)+",\"isAnonymous\":true}";
+        String a=publish(1,body,"pair-a"), b=publish(1,body,"pair-b");
+        var expected=java.util.Map.of(a,first,b,second);
+        assertThat(request("PUT","/posts/"+a+"/favorite",2,null,null).status()).isEqualTo(200);
+        for (Integer viewer : new Integer[]{null,1,2,3}) {
+            for (String url : java.util.List.of("/posts","/posts?q=100")) {
+                var items=request("GET",url,viewer,null,null).json().get("items");
+                assertThat(items.size()).isEqualTo(2);
+                var seen=new java.util.HashSet<String>();
+                for (var item:items) {
+                    String id=item.get("id").asText();
+                    seen.add(id);
+                    assertAlias(item,expected.get(id));
+                }
+                assertThat(seen).containsExactlyInAnyOrder(a,b);
+            }
+            for (String id:expected.keySet()) {
+                var detail=request("GET","/posts/"+id,viewer,null,null).json();
+                assertAlias(detail,expected.get(id));
+                if (viewer==null) assertThat(detail.get("viewer").isNull()).isTrue();
+                else assertThat(detail.get("viewer").get("isAuthor").asBoolean()).isEqualTo(viewer==1);
+            }
+        }
+        assertAlias(request("GET","/me/favorites",2,null,null).json().get("items").get(0).get("post"),first);
+    }
+
+    private void assertAlias(JsonNode post,String alias) {
+        assertThat(post.get("author")).isEqualTo(JSON.valueToTree(java.util.Map.of("kind","ANONYMOUS","displayName",alias)));
+        assertThat(post.has("authorId") || post.has("userId") || post.has("email")).isFalse();
+    }
+
+    @Test
+    void traceRequiresPermissionOriginReasonAndAnonymousPost() throws Exception {
+        governance();
+        String path="/admin/posts/"+publishAnonymous()+"/trace-anonymous";
+        var guest=request("POST",path,null,TRACE_REASON,null);
+        assertThat(guest.status()).isEqualTo(401);
+        assertThat(guest.code()).isEqualTo("AUTH_REQUIRED");
+        assertThat(guest.cacheControl()).isEqualTo("private, no-store");
+        var ordinary=request("POST",path,2,TRACE_REASON,null);
+        assertThat(ordinary.status()).isEqualTo(403);
+        assertThat(ordinary.code()).isEqualTo("PERMISSION_DENIED");
+        var foreign=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api"+path))
+                .header("Origin","https://invalid.example").header("Cookie","community_session=token3")
+                .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(TRACE_REASON)).build();
+        var rejected=CLIENT.send(foreign,HttpResponse.BodyHandlers.ofString());
+        assertThat(rejected.statusCode()).isEqualTo(403);
+        assertThat(JSON.readTree(rejected.body()).get("code").asText()).isEqualTo("INVALID_ORIGIN");
+        for (String input : java.util.List.of("{}","{\"reason\":\"  \"}","{\"reason\":1}",
+                "{\"reason\":\"ok\",\"extra\":1}","{\"reason\":\""+"字".repeat(501)+"\"}",
+                "{\"reason\":\""+"😀".repeat(501)+"\"}")) {
+            var denied=request("POST",path,3,input,null);
+            assertThat(denied.status()).isEqualTo(400);
+            assertThat(denied.code()).isEqualTo("INVALID_INPUT");
+        }
+        for (String bad : java.util.List.of("abc","0","-1","9".repeat(25))) {
+            var malformed=request("POST","/admin/posts/"+bad+"/trace-anonymous",3,TRACE_REASON,null);
+            assertThat(malformed.status()).isEqualTo(400);
+            assertThat(malformed.code()).isEqualTo("INVALID_INPUT");
+        }
+        var empty=request("POST",path,3,"",null);
+        assertThat(empty.status()).isEqualTo(400);
+        assertThat(empty.code()).isEqualTo("INVALID_INPUT");
+        assertThat(empty.cacheControl()).isEqualTo("private, no-store");
+        String named=publish(1,BODY,"named");
+        var invalid=request("POST","/admin/posts/"+named+"/trace-anonymous",3,TRACE_REASON,null);
+        assertThat(invalid.status()).isEqualTo(400);
+        assertThat(invalid.code()).isEqualTo("POST_NOT_ANONYMOUS");
+        assertThat(invalid.json().get("message").asText()).isEqualTo("该帖子不是匿名帖");
+        var absent=request("POST","/admin/posts/999999/trace-anonymous",3,TRACE_REASON,null);
+        assertThat(absent.cacheControl()).isEqualTo("private, no-store");
+        assertThat(absent.status()).isEqualTo(404);
+        assertThat(absent.code()).isEqualTo("POST_UNAVAILABLE");
+        assertThat(count("admin_audit_log")).isZero();
+        assertThat(request("POST",path,3,TRACE_REASON,null).status()).isEqualTo(200);
+        db.update("DELETE FROM role_permission WHERE permission_id IN (SELECT id FROM permission WHERE code='anonymous:trace')");
+        var revoked=request("POST",path,3,TRACE_REASON,null);
+        assertThat(revoked.status()).isEqualTo(403);
+        assertThat(revoked.code()).isEqualTo("PERMISSION_DENIED");
+        assertThat(revoked.cacheControl()).isEqualTo("private, no-store");
+        assertThat(count("admin_audit_log")).isOne();
+    }
+
+    @Test
+    void traceAuditsEachDisclosureAndPreservesAnonymity() throws Exception {
+        governance();
+        String id=publishAnonymous();
+        String path="/admin/posts/"+id+"/trace-anonymous";
+        var alias=request("GET","/posts/"+id,null,null,null).json().get("author");
+        request("PUT","/posts/"+id+"/favorite",2,null,null);
+        String audit=assertSuccessfulTrace(path,id);
+        // MySQL counts Unicode characters; H2 VARCHAR counts UTF-16 units.
+        String boundary=(usingMysql() ? "😀" : "字").repeat(500);
+        assertThat(checkTrace(request("POST",path,3,JSON.writeValueAsString(java.util.Map.of("reason",boundary)),null),id,boundary))
+                .isNotEqualTo(audit);
+        assertThat(alias.get("kind").asText()).isEqualTo("ANONYMOUS");
+        assertThat(alias.size()).isEqualTo(2);
+        assertThat(request("GET","/posts/"+id,null,null,null).json().get("author")).isEqualTo(alias);
+        assertThat(request("GET","/posts",null,null,null).json().get("items").get(0).get("author")).isEqualTo(alias);
+        assertThat(request("GET","/me/favorites",2,null,null).json().get("items").get(0).get("post").get("author")).isEqualTo(alias);
+        new TransactionTemplate(transactions).executeWithoutResult(s -> posts.hide(Long.parseLong(id),3,"下架"));
+        assertThat(db.queryForObject("SELECT status FROM post WHERE id=?",String.class,id)).isEqualTo("HIDDEN");
+        assertSuccessfulTrace(path,id);
+        assertThat(request("DELETE","/posts/"+id,1,null,null).status()).isEqualTo(204);
+        assertThat(db.queryForObject("SELECT status FROM post WHERE id=?",String.class,id)).isEqualTo("DELETED");
+        assertSuccessfulTrace(path,id);
+        assertThat(count("admin_audit_log WHERE action='TRACE_ANONYMOUS'")).isEqualTo(4);
+    }
+
+    private String assertSuccessfulTrace(String path,String id) throws Exception {
+        return checkTrace(request("POST",path,3,TRACE_REASON,null),id,"核查举报");
+    }
+
+    private String checkTrace(Response result,String id,String reason) throws Exception {
+        assertThat(result.status()).isEqualTo(200);
+        assertThat(result.cacheControl()).isEqualTo("private, no-store");
+        assertThat(result.json().size()).isEqualTo(3);
+        assertThat(result.json().get("postId").asText()).isEqualTo(id);
+        assertThat(result.json().get("author")).isEqualTo(JSON.readTree("{\"userId\":\"1\",\"nickname\":\"小甲\"}"));
+        String audit=result.json().get("auditId").asText();
+        String extra=db.queryForObject("""
+                SELECT extra_json FROM admin_audit_log WHERE id=? AND operator_id=3 AND action='TRACE_ANONYMOUS'
+                AND target_type='POST' AND target_id=? AND reason=? AND created_at IS NOT NULL
+                """,String.class,audit,id,reason);
+        var metadata=JSON.readTree(extra);
+        if (!usingMysql() && metadata.isString()) metadata=JSON.readTree(metadata.asText());
+        assertThat(metadata).isEqualTo(JSON.readTree("{\"postId\":\""+id+"\",\"fields\":[\"userId\",\"nickname\"]}"));
+        return audit;
+    }
+
+    @Test
+    void traceConcurrentRequestsHaveDistinctAudits() throws Exception {
+        governance();
+        String id=publishAnonymous();
+        String path="/admin/posts/"+id+"/trace-anonymous";
+        try (var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var start=new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<Response> trace=()->{
+                start.await(5,TimeUnit.SECONDS);
+                return request("POST",path,3,TRACE_REASON,null);
+            };
+            var a=pool.submit(trace);
+            var b=pool.submit(trace);
+            assertThat(checkTrace(a.get(15,TimeUnit.SECONDS),id,"核查举报"))
+                    .isNotEqualTo(checkTrace(b.get(15,TimeUnit.SECONDS),id,"核查举报"));
+        }
+        assertThat(count("admin_audit_log")).isEqualTo(2);
+    }
+
+    @Test
+    void traceAuditFailureDisclosesNothing() throws Exception {
+        governance();
+        String id=publishAnonymous();
+        String path="/admin/posts/"+id+"/trace-anonymous";
+        String alias=db.queryForObject("SELECT anonymous_alias FROM post WHERE id=?",String.class,id);
+        assertThat(request("PUT","/posts/"+id+"/favorite",2,null,null).status()).isEqualTo(200);
+        db.execute("ALTER TABLE admin_audit_log ADD CONSTRAINT trace_fault CHECK (action<>'TRACE_ANONYMOUS')");
+        var failed=request("POST",path,3,TRACE_REASON,null);
+        assertThat(failed.cacheControl()).isEqualTo("private, no-store");
+        assertThat(failed.status()).isEqualTo(503);
+        assertThat(failed.code()).isEqualTo("SERVICE_UNAVAILABLE");
+        assertThat(failed.json()).isEqualTo(JSON.readTree("{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"操作未完成，请稍后重试\"}"));
+        assertThat(count("admin_audit_log")).isZero();
+        var detail=request("GET","/posts/"+id,null,null,null).json();
+        assertAlias(detail,alias);
+        for (String url:java.util.List.of("/posts","/posts?q=100"))
+            assertAlias(request("GET",url,null,null,null).json().get("items").get(0),alias);
+        assertAlias(request("GET","/me/favorites",2,null,null).json().get("items").get(0).get("post"),alias);
+        db.execute("ALTER TABLE admin_audit_log DROP CONSTRAINT trace_fault");
+        assertSuccessfulTrace(path,id);
+        assertThat(count("admin_audit_log")).isOne();
+    }
 
     private static final String REMOVE="{\"action\":\"CONTENT_REMOVED\",\"reason\":\"违规\",\"conclusion\":\"已下架\"}";
 

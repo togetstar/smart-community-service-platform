@@ -4,7 +4,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes={ReportController.class,ManagementController.class})
+@RestControllerAdvice(assignableTypes={ReportController.class,ManagementController.class,AnonymousTraceController.class})
 class GovernanceErrors {
     @ExceptionHandler({org.springframework.dao.DataAccessException.class,org.springframework.transaction.TransactionException.class})
     ResponseEntity<?> unavailable(RuntimeException error) {

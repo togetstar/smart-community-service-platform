@@ -428,6 +428,7 @@ paths:
       tags: ["M4 管理"]
       summary: "按权限追溯匿名作者"
       operationId: adminTraceAnonymousPost
+      x-permission: anonymous:trace
       x-requirements: [FR-25, FR-22, NFR-02, NFR-06]
       parameters:
         - $ref: "#/components/parameters/ResourceId"
@@ -465,11 +466,29 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 code: POST_NOT_ANONYMOUS
-                message: "该帖子不是匿名帖，无需追溯"
+                message: "该帖子不是匿名帖"
         "401":
           $ref: "#/components/responses/AuthRequired"
         "403":
-          $ref: "#/components/responses/PermissionDenied"
+          description: "缺少追溯权限（PERMISSION_DENIED）或请求来源无效（INVALID_ORIGIN）"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                denied:
+                  value: {code: PERMISSION_DENIED, message: "无权进行此操作"}
+                origin:
+                  value: {code: INVALID_ORIGIN, message: "请求来源不合法"}
+        "503":
+          description: "事务或审计失败，不返回作者信息和审计号"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: SERVICE_UNAVAILABLE
+                message: "操作未完成，请稍后重试"
         "404":
           description: "帖子不存在（POST_UNAVAILABLE）"
           content:
@@ -1207,7 +1226,7 @@ components:
           type: object
           additionalProperties: false
           required: [userId, nickname]
-          description: "最小账号信息，字段白名单待 TBD-01 确认。"
+          description: "仅返回 userId 和 nickname。"
           properties:
             userId:
               $ref: "#/components/schemas/Id"
