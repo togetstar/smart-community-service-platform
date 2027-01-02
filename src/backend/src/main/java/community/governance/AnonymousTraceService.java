@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 import java.util.Set;
 
-@Service
+@Service// 匿名帖子追溯服务
 class AnonymousTraceService {
     private final GovernanceSupport support;
     private final PostService posts;

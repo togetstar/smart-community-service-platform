@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Configuration
+@Configuration// 论坛安全配置
 public class ForumSecurityConfiguration {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
