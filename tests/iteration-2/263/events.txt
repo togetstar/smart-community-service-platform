@@ -1,0 +1,15 @@
+Backend ready PID 12060
+PASS 263-01 A policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 1
+PASS 263-01 B policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 2
+PASS 263 A/B independent contexts registered and logged in, guest pet read/write 401
+PASS 263 task 1 UI A publish 201; self-accept 400; B before accept handover 404; B accept 200, handover visible, retry 200 same result v2
+PASS 263 A submit 403, B submit 200, B confirm 403, A confirm 200, both see completed after refresh, duplicate confirm 409
+PASS 263 task 2 UI A publish 201; self-accept 400; B before accept handover 404; B accept 200, handover visible, retry 200 same result v2
+PASS 263 B cancel request 201, self-decision 403, pending submit 409, A approve 200/replay 200, conflicting decision & late submit 409, both see cancelled
+PASS 263 6 notices with matching summaries & targets; peer target/read rejected 404 for each, inbox opens cancelled task
+PASS 263 SQL exactly two tasks A -> B, IDs 1 2 COMPLETED / CANCELLED; one APPROVED request by B
+PASS 263 SQL TASK_PROGRESS 6 distinct events; recipients A,A,B and A,A,B; targets match; A 4 / B 2
+PASS 263 pet A 404 -> PUT 201/200 same pet at 0; check-in 201 +5; retry 200 duplicate +0; reload 5, button disabled
+PASS 263 same context A -> guest 401 -> B (0 and enabled) -> guest 401 -> A (5 and disabled); independent B matches
+PASS 263 SQL user A growth 5, one check-in and delta 5 on 2027-01-02 ; user B growth 0, no records; 2 distinct pets
+PASS disposable database stopped
