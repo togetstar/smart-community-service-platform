@@ -1,0 +1,19 @@
+Backend ready PID 13680
+PASS 230-01 A policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 1
+PASS 230-01 B policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 2
+PASS 230-01 C policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 3
+PASS 230-01 D policy 200; unchecked blocked; send 202; local SMTP received; register 201; login 200; HttpOnly; refresh 200 ID 4
+PASS 230-01 guest write 401, board fixture ['12', 'ACTIVE', '13', 'ACTIVE', '14', 'DISABLED']
+PASS 230-04 batch 图书馆自习搭子-20270102-112256 initial exact search 0; hidden post 1 GET 404, search 0; B restricted
+PASS 230-02 beforeSend: blocked before delivery, search 0, draft after reload, same-key retry 201, SQL 1 ID 3
+PASS 230-03/04 independent A and guest windows: dropped 201, draft retained, UI retry 200 same key and post ID 4 board 13/12 results 0/1
+PASS 230-03/07 SQL by author and key: 1 row ID 4 guest GET 200 title, body and viewer verified
+PASS 230-03 changed body same key 409 IDEMPOTENCY_CONFLICT
+PASS 230-05 same ID guest/A/C detail and comment pagination; viewer null/author/non-author; private fields absent
+PASS 230-04 board 13 empty, 12 exact ID 4 literal %_ matches only same ID; hidden search empty
+PASS 230-06 real logout 204, refresh guest 401, old session rejected 401, login 200 new session
+PASS 230-06 old A POST 401, B POST 403 POSTING_RESTRICTED, new A disabled board POST 409 BOARD_UNAVAILABLE, total rows before/after 4 4
+Backend ready PID 32244
+PASS 230-03/07 SQL by author and key: 1 row ID 4 guest GET 200 title, body and viewer verified
+PASS 230-07 same guest window refreshed same URL after JVM restart, title, body and ID preserved
+PASS disposable database stopped
